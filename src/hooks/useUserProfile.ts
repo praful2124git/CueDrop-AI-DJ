@@ -1,4 +1,26 @@
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { useCallback, useEffect, useState } from 'react';
+import { auth, googleProvider } from '../firebase';
+import {
+  createCloudCrate,
+  createCloudPlaylist,
+  deleteCloudCrate,
+  deleteCloudPlaylist,
+  deleteCloudProfile,
+  fetchOrProvisionUserProfile,
+  loadCloudCrates,
+  loadCloudPlaylists,
+  ProfileCapReachedError,
+  sanitizeTrackForFirestore,
+  updateCloudCrateTracks,
+  updateCloudPlaylist,
+  updateCloudProfile,
+} from '../services/userCloudStore';
 import type {
   SavedPlaylist,
   TrackItem,
@@ -6,220 +28,296 @@ import type {
   UserProfile,
 } from '../types/dj';
 
-const PROFILE_CACHE_KEY = 'cuedrop_profile_cache';
-const PLAYLISTS_CACHE_KEY = 'cuedrop_playlists_cache';
-const CRATES_CACHE_PREFIX = 'cuedrop_custom_crates_';
-
 const DEFAULT_AVATAR = '/src/assets/images/crate_bollywood_vinyl_1797463089691.jpg';
 
+function makeSignedOutProfile(clientId: string): UserProfile {
+  return {
+    clientId,
+    displayName: 'Selector DJ',
+    bio: 'Sign in with Google to save your DJ identity, playlists, and crates across devices.',
+    avatarUrl: DEFAULT_AVATAR,
+    updatedAt: Date.now(),
+    email: null,
+    isAuthenticated: false,
+  };
+}
+
+function formatCloudErrorMessage(err: unknown, fallback: string): string {
+  if (!(err instanceof Error)) return fallback;
+  try {
+    const parsed = JSON.parse(err.message) as { error?: string };
+    if (parsed?.error) {
+      if (parsed.error.includes('Missing or insufficient permissions')) {
+        return 'Permission denied by cloud rules. Please sign in with a verified Google account.';
+      }
+      if (parsed.error.includes('Quota exceeded')) {
+        return 'Daily database quota exceeded. Please try again tomorrow.';
+      }
+      return parsed.error;
+    }
+  } catch {
+    // Not a serialized FirestoreErrorInfo JSON string
+  }
+  return err.message || fallback;
+}
+
 export function useUserProfile(clientId: string) {
-  const [profile, setProfile] = useState<UserProfile>(() => {
-    try {
-      const cached = localStorage.getItem(PROFILE_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as UserProfile;
-        if (parsed && parsed.clientId === clientId) return parsed;
-      }
-    } catch {
-      // Ignore cache error
-    }
-    return {
-      clientId,
-      displayName: 'Selector DJ',
-      bio: 'Spinning peak hooks and party anthems on CueDrop.',
-      avatarUrl: DEFAULT_AVATAR,
-      updatedAt: Date.now(),
-    };
-  });
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isAuthBusy, setIsAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [cloudProfileCount, setCloudProfileCount] = useState<number | null>(null);
 
-  const [playlists, setPlaylists] = useState<SavedPlaylist[]>(() => {
-    try {
-      const cached = localStorage.getItem(PLAYLISTS_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as SavedPlaylist[];
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // Ignore cache error
-    }
-    return [];
-  });
-
-  const [customCrates, setCustomCrates] = useState<UserCustomCrate[]>(() => {
-    try {
-      const cached = localStorage.getItem(`${CRATES_CACHE_PREFIX}${clientId}`);
-      if (cached) {
-        const parsed = JSON.parse(cached) as UserCustomCrate[];
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // Ignore cache error
-    }
-    return [];
-  });
+  const [profile, setProfile] = useState<UserProfile>(() =>
+    makeSignedOutProfile(clientId)
+  );
+  const [playlists, setPlaylists] = useState<SavedPlaylist[]>([]);
+  const [customCrates, setCustomCrates] = useState<UserCustomCrate[]>([]);
 
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isSavingPlaylist, setIsSavingPlaylist] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/profiles/${encodeURIComponent(clientId)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          data: {
-            profile?: UserProfile;
-            playlists?: SavedPlaylist[];
-            customCrates?: UserCustomCrate[];
-          } | null
-        ) => {
-          if (cancelled || !data) return;
-          if (data.profile) {
-            setProfile(data.profile);
-            localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(data.profile));
-          }
-          if (Array.isArray(data.playlists)) {
-            setPlaylists(data.playlists);
-            localStorage.setItem(PLAYLISTS_CACHE_KEY, JSON.stringify(data.playlists));
-          }
-          if (Array.isArray(data.customCrates)) {
-            setCustomCrates(data.customCrates);
-            localStorage.setItem(
-              `${CRATES_CACHE_PREFIX}${clientId}`,
-              JSON.stringify(data.customCrates)
-            );
-          }
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+
+      if (!user) {
+        setFirebaseUser(null);
+        setProfile(makeSignedOutProfile(clientId));
+        setPlaylists([]);
+        setCustomCrates([]);
+        setCloudProfileCount(null);
+        setAuthReady(true);
+        return;
+      }
+
+      setIsAuthBusy(true);
+      setAuthError(null);
+      try {
+        const [{ profile: cloudProfile, profileCount }, cloudPlaylists, cloudCrates] =
+          await Promise.all([
+            fetchOrProvisionUserProfile(user),
+            loadCloudPlaylists(user.uid).catch(() => [] as SavedPlaylist[]),
+            loadCloudCrates(user.uid).catch(() => [] as UserCustomCrate[]),
+          ]);
+
+        if (!active) return;
+        setFirebaseUser(user);
+        setProfile(cloudProfile);
+        setCloudProfileCount(profileCount);
+        setPlaylists(cloudPlaylists);
+        setCustomCrates(cloudCrates);
+      } catch (err) {
+        if (!active) return;
+        if (err instanceof ProfileCapReachedError) {
+          setAuthError(err.message);
+          await signOut(auth).catch(() => {});
+        } else {
+          setAuthError(
+            formatCloudErrorMessage(
+              err,
+              'Could not load your Google cloud profile.'
+            )
+          );
         }
-      )
-      .catch(() => {
-        // Keep cached state if offline
-      });
+        setFirebaseUser(null);
+        setProfile(makeSignedOutProfile(clientId));
+        setPlaylists([]);
+        setCustomCrates([]);
+      } finally {
+        if (active) {
+          setIsAuthBusy(false);
+          setAuthReady(true);
+        }
+      }
+    });
 
     return () => {
-      cancelled = true;
+      active = false;
+      unsubscribe();
     };
   }, [clientId]);
 
+  const signInWithGoogle = useCallback(async () => {
+    setIsAuthBusy(true);
+    setAuthError(null);
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (!cred.user.emailVerified) {
+        await signOut(auth).catch(() => {});
+        const msg = 'Please use a verified Google account to access CueDrop.';
+        setAuthError(msg);
+        return { ok: false as const, error: msg };
+      }
+      return { ok: true as const };
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      let msg = 'Google sign-in could not be completed.';
+      if (code === 'auth/popup-closed-by-user') {
+        msg = 'Google sign-in was cancelled.';
+      } else if (code === 'auth/popup-blocked') {
+        msg = 'Sign-in popup was blocked by your browser. Please allow popups for this site.';
+      } else if (code === 'auth/unauthorized-domain') {
+        msg = 'This domain is not authorized for Google Sign-In in Firebase Auth.';
+      } else if (err instanceof Error && err.message) {
+        msg = err.message;
+      }
+      setAuthError(msg);
+      return { ok: false as const, error: msg };
+    } finally {
+      setIsAuthBusy(false);
+    }
+  }, []);
+
+  const signOutAccount = useCallback(async () => {
+    setIsAuthBusy(true);
+    setAuthError(null);
+    try {
+      await signOut(auth);
+      setFirebaseUser(null);
+      setProfile(makeSignedOutProfile(clientId));
+      setPlaylists([]);
+      setCustomCrates([]);
+      setCloudProfileCount(null);
+    } finally {
+      setIsAuthBusy(false);
+    }
+  }, [clientId]);
+
+  const deleteAccount = useCallback(async () => {
+    if (!firebaseUser) {
+      return { ok: false as const, error: 'Sign in first.' };
+    }
+    setIsAuthBusy(true);
+    setAuthError(null);
+    try {
+      await deleteCloudProfile(firebaseUser.uid);
+      await signOut(auth);
+      setFirebaseUser(null);
+      setProfile(makeSignedOutProfile(clientId));
+      setPlaylists([]);
+      setCustomCrates([]);
+      setCloudProfileCount(null);
+      return { ok: true as const };
+    } catch (err) {
+      const msg = formatCloudErrorMessage(err, 'Could not remove cloud profile.');
+      setAuthError(msg);
+      return { ok: false as const, error: msg };
+    } finally {
+      setIsAuthBusy(false);
+    }
+  }, [clientId, firebaseUser]);
+
   const saveProfile = useCallback(
     async (updates: { displayName: string; bio: string; avatarUrl: string }) => {
+      if (!firebaseUser) {
+        return {
+          ok: false as const,
+          error: 'Sign in with Google first to save your profile.',
+        };
+      }
       setIsSavingProfile(true);
       try {
-        const res = await fetch(`/api/profiles/${encodeURIComponent(clientId)}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updates),
-        });
-        const data = (await res.json()) as { profile?: UserProfile; error?: string };
-        if (!res.ok || !data.profile) {
-          throw new Error(data.error || 'Could not save profile');
-        }
-        setProfile(data.profile);
-        localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(data.profile));
-        return { ok: true as const, profile: data.profile };
+        const updated = await updateCloudProfile(
+          firebaseUser.uid,
+          firebaseUser.email,
+          updates
+        );
+        setProfile(updated);
+        return { ok: true as const, profile: updated };
       } catch (err) {
         return {
           ok: false as const,
-          error: err instanceof Error ? err.message : 'Failed to save profile',
+          error: formatCloudErrorMessage(err, 'Failed to save profile'),
         };
       } finally {
         setIsSavingProfile(false);
       }
     },
-    [clientId]
+    [firebaseUser]
   );
 
   const savePlaylist = useCallback(
     async (name: string, description: string, tracks: TrackItem[]) => {
+      if (!firebaseUser) {
+        return {
+          ok: false as const,
+          error: 'Sign in with Google first to save playlists across devices.',
+        };
+      }
       setIsSavingPlaylist(true);
       try {
-        const res = await fetch(
-          `/api/profiles/${encodeURIComponent(clientId)}/playlists`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, description, tracks }),
-          }
+        const created = await createCloudPlaylist(
+          firebaseUser.uid,
+          name,
+          description,
+          tracks
         );
-        const data = (await res.json()) as {
-          playlist?: SavedPlaylist;
-          error?: string;
-        };
-        if (!res.ok || !data.playlist) {
-          throw new Error(data.error || 'Could not save playlist');
-        }
-        setPlaylists((prev) => {
-          const next = [data.playlist!, ...prev];
-          localStorage.setItem(PLAYLISTS_CACHE_KEY, JSON.stringify(next));
-          return next;
-        });
-        return { ok: true as const, playlist: data.playlist };
+        setPlaylists((prev) => [created, ...prev]);
+        return { ok: true as const, playlist: created };
       } catch (err) {
         return {
           ok: false as const,
-          error: err instanceof Error ? err.message : 'Failed to save playlist',
+          error: formatCloudErrorMessage(err, 'Failed to save playlist'),
         };
       } finally {
         setIsSavingPlaylist(false);
       }
     },
-    [clientId]
+    [firebaseUser]
   );
 
   const renamePlaylist = useCallback(
     async (playlistId: string, name: string, description?: string) => {
+      if (!firebaseUser) {
+        return { ok: false as const, error: 'Sign in with Google first.' };
+      }
       try {
-        const res = await fetch(
-          `/api/profiles/${encodeURIComponent(clientId)}/playlists/${encodeURIComponent(playlistId)}`,
-          {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, description }),
-          }
+        const updated = await updateCloudPlaylist(
+          firebaseUser.uid,
+          playlistId,
+          name,
+          description
         );
-        const data = (await res.json()) as {
-          playlist?: SavedPlaylist;
-          error?: string;
-        };
-        if (!res.ok || !data.playlist) {
-          throw new Error(data.error || 'Could not rename playlist');
-        }
-        setPlaylists((prev) => {
-          const next = prev.map((p) =>
-            p.id === playlistId ? data.playlist! : p
-          );
-          localStorage.setItem(PLAYLISTS_CACHE_KEY, JSON.stringify(next));
-          return next;
-        });
+        setPlaylists((prev) =>
+          prev.map((p) =>
+            p.id === playlistId
+              ? {
+                  ...p,
+                  name: updated.name,
+                  description:
+                    updated.description !== undefined
+                      ? updated.description
+                      : p.description,
+                  updatedAt: updated.updatedAt,
+                }
+              : p
+          )
+        );
         return { ok: true as const };
       } catch (err) {
         return {
           ok: false as const,
-          error: err instanceof Error ? err.message : 'Failed to update playlist',
+          error: formatCloudErrorMessage(err, 'Failed to update playlist'),
         };
       }
     },
-    [clientId]
+    [firebaseUser]
   );
 
   const deletePlaylist = useCallback(
     async (playlistId: string) => {
+      if (!firebaseUser) return false;
       try {
-        const res = await fetch(
-          `/api/profiles/${encodeURIComponent(clientId)}/playlists/${encodeURIComponent(playlistId)}`,
-          { method: 'DELETE' }
-        );
-        if (!res.ok) throw new Error('Could not delete playlist');
-        setPlaylists((prev) => {
-          const next = prev.filter((p) => p.id !== playlistId);
-          localStorage.setItem(PLAYLISTS_CACHE_KEY, JSON.stringify(next));
-          return next;
-        });
+        await deleteCloudPlaylist(firebaseUser.uid, playlistId);
+        setPlaylists((prev) => prev.filter((p) => p.id !== playlistId));
         return true;
       } catch {
         return false;
       }
     },
-    [clientId]
+    [firebaseUser]
   );
 
   const createCustomCrate = useCallback(
@@ -228,133 +326,133 @@ export function useUserProfile(clientId: string) {
       coverImage: string;
       track?: Partial<TrackItem>;
     }) => {
-      try {
-        const res = await fetch(
-          `/api/profiles/${encodeURIComponent(clientId)}/crates`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(input),
-          }
-        );
-        const data = (await res.json()) as {
-          crate?: UserCustomCrate;
-          error?: string;
+      if (!firebaseUser) {
+        return {
+          ok: false as const,
+          error: 'Sign in with Google first to save crates to your cloud profile.',
         };
-        if (!res.ok || !data.crate) {
-          throw new Error(data.error || 'Could not create crate');
-        }
-        setCustomCrates((prev) => {
-          const next = [...prev, data.crate!];
-          localStorage.setItem(
-            `${CRATES_CACHE_PREFIX}${clientId}`,
-            JSON.stringify(next)
-          );
-          return next;
-        });
-        return { ok: true as const, crate: data.crate };
+      }
+      try {
+        const created = await createCloudCrate(firebaseUser.uid, input);
+        setCustomCrates((prev) => [...prev, created]);
+        return { ok: true as const, crate: created };
       } catch (err) {
         return {
           ok: false as const,
-          error: err instanceof Error ? err.message : 'Failed to create crate',
+          error: formatCloudErrorMessage(err, 'Failed to create crate'),
         };
       }
     },
-    [clientId]
+    [firebaseUser]
   );
 
   const addTrackToCustomCrate = useCallback(
     async (crateId: string, track: Partial<TrackItem>) => {
-      try {
-        const res = await fetch(
-          `/api/profiles/${encodeURIComponent(clientId)}/crates/${encodeURIComponent(crateId)}/tracks`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ track }),
-          }
-        );
-        const data = (await res.json()) as {
-          crate?: UserCustomCrate;
-          error?: string;
+      if (!firebaseUser) {
+        return {
+          ok: false as const,
+          error: 'Sign in with Google first to save tracks to your cloud crate.',
         };
-        if (!res.ok || !data.crate) {
-          throw new Error(data.error || 'Could not add track to crate');
-        }
-        setCustomCrates((prev) => {
-          const next = prev.map((c) => (c.id === crateId ? data.crate! : c));
-          localStorage.setItem(
-            `${CRATES_CACHE_PREFIX}${clientId}`,
-            JSON.stringify(next)
-          );
-          return next;
-        });
-        return { ok: true as const, crate: data.crate };
+      }
+      const existingCrate = customCrates.find((c) => c.id === crateId);
+      if (!existingCrate) {
+        return { ok: false as const, error: 'Custom crate not found.' };
+      }
+      const sanitized = sanitizeTrackForFirestore(track, existingCrate.tracks.length, crateId);
+      if (!sanitized) {
+        return { ok: false as const, error: 'Valid YouTube track is required.' };
+      }
+      const existingIdx = existingCrate.tracks.findIndex(
+        (t) => t.youtubeId === sanitized.youtubeId
+      );
+      const nextTracks =
+        existingIdx > -1
+          ? existingCrate.tracks.map((t, i) => (i === existingIdx ? sanitized : t))
+          : [...existingCrate.tracks, sanitized];
+
+      try {
+        const persistedTracks = await updateCloudCrateTracks(
+          firebaseUser.uid,
+          crateId,
+          nextTracks
+        );
+        const updatedCrate: UserCustomCrate = {
+          ...existingCrate,
+          tracks: persistedTracks,
+          updatedAt: Date.now(),
+        };
+        setCustomCrates((prev) =>
+          prev.map((c) => (c.id === crateId ? updatedCrate : c))
+        );
+        return { ok: true as const, crate: updatedCrate };
       } catch (err) {
         return {
           ok: false as const,
-          error: err instanceof Error ? err.message : 'Failed to update crate',
+          error: formatCloudErrorMessage(err, 'Failed to update crate'),
         };
       }
     },
-    [clientId]
+    [customCrates, firebaseUser]
   );
 
   const deleteCustomCrate = useCallback(
     async (crateId: string) => {
+      if (!firebaseUser) return false;
       try {
-        const res = await fetch(
-          `/api/profiles/${encodeURIComponent(clientId)}/crates/${encodeURIComponent(crateId)}`,
-          { method: 'DELETE' }
-        );
-        if (!res.ok) throw new Error('Could not delete crate');
-        setCustomCrates((prev) => {
-          const next = prev.filter((c) => c.id !== crateId);
-          localStorage.setItem(
-            `${CRATES_CACHE_PREFIX}${clientId}`,
-            JSON.stringify(next)
-          );
-          return next;
-        });
+        await deleteCloudCrate(firebaseUser.uid, crateId);
+        setCustomCrates((prev) => prev.filter((c) => c.id !== crateId));
         return true;
       } catch {
         return false;
       }
     },
-    [clientId]
+    [firebaseUser]
   );
 
   const deleteTrackFromCustomCrate = useCallback(
     async (crateId: string, trackId: string) => {
+      if (!firebaseUser) return false;
+      const existingCrate = customCrates.find((c) => c.id === crateId);
+      if (!existingCrate) return false;
+      const nextTracks = existingCrate.tracks.filter((t) => t.id !== trackId);
       try {
-        const res = await fetch(
-          `/api/profiles/${encodeURIComponent(clientId)}/crates/${encodeURIComponent(crateId)}/tracks/${encodeURIComponent(trackId)}`,
-          { method: 'DELETE' }
+        const persistedTracks = await updateCloudCrateTracks(
+          firebaseUser.uid,
+          crateId,
+          nextTracks
         );
-        const data = (await res.json()) as { crate?: UserCustomCrate };
-        if (!res.ok || !data.crate) throw new Error('Could not remove track');
-        setCustomCrates((prev) => {
-          const next = prev.map((c) => (c.id === crateId ? data.crate! : c));
-          localStorage.setItem(
-            `${CRATES_CACHE_PREFIX}${clientId}`,
-            JSON.stringify(next)
-          );
-          return next;
-        });
+        const updatedCrate: UserCustomCrate = {
+          ...existingCrate,
+          tracks: persistedTracks,
+          updatedAt: Date.now(),
+        };
+        setCustomCrates((prev) =>
+          prev.map((c) => (c.id === crateId ? updatedCrate : c))
+        );
         return true;
       } catch {
         return false;
       }
     },
-    [clientId]
+    [customCrates, firebaseUser]
   );
 
   return {
+    authReady,
+    isAuthenticated: Boolean(firebaseUser),
+    isAuthBusy,
+    authError,
+    userEmail: firebaseUser?.email ?? null,
+    cloudProfileCount,
     profile,
     playlists,
     customCrates,
     isSavingProfile,
     isSavingPlaylist,
+    signInWithGoogle,
+    signOutAccount,
+    deleteAccount,
+    clearAuthError: () => setAuthError(null),
     saveProfile,
     savePlaylist,
     renamePlaylist,

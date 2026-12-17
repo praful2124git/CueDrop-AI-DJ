@@ -1,0 +1,264 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidRegistry(data) {
+      return data.keys().hasAll(['profileCount', 'updatedAt'])
+        && data.keys().hasOnly(['profileCount', 'updatedAt'])
+        && data.profileCount is int
+        && data.profileCount >= 0
+        && data.profileCount <= 10
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'bio', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'bio', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.bio is string
+        && data.bio.size() <= 180
+        && data.avatarUrl is string
+        && data.avatarUrl.size() <= 120000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlaylist(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'description', 'tracks', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'description', 'tracks', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.description is string
+        && data.description.size() <= 160
+        && data.tracks is list
+        && data.tracks.size() >= 1
+        && data.tracks.size() <= 50
+        && data.tracks[0] is map
+        && data.tracks[0].youtubeId is string
+        && data.tracks[0].youtubeId.size() >= 1
+        && data.tracks[0].youtubeId.size() <= 32
+        && data.tracks[0].title is string
+        && data.tracks[0].title.size() >= 1
+        && data.tracks[0].title.size() <= 140
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrate(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'coverImage', 'tracks', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'coverImage', 'tracks', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.coverImage is string
+        && data.coverImage.size() <= 120000
+        && data.tracks is list
+        && data.tracks.size() <= 50
+        && (data.tracks.size() == 0 || (
+          data.tracks[0] is map
+          && data.tracks[0].youtubeId is string
+          && data.tracks[0].youtubeId.size() >= 1
+          && data.tracks[0].youtubeId.size() <= 32
+          && data.tracks[0].title is string
+          && data.tracks[0].title.size() >= 1
+          && data.tracks[0].title.size() <= 140
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /system/profileRegistry (Atomic 10-profile cap) ---
+    match /system/profileRegistry {
+      allow get: if isSignedIn();
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidRegistry(incoming())
+        && incoming().profileCount == 1
+        && incoming().updatedAt == request.time
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isSignedIn()
+        && isValidRegistry(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['profileCount', 'updatedAt'])
+        && (
+          // Action: Register new profile (up to 10 total)
+          (
+            incoming().profileCount == existing().profileCount + 1
+            && incoming().profileCount <= 10
+            && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+          )
+          ||
+          // Action: Release profile slot when deleting own profile
+          (
+            existing().profileCount >= 1
+            && incoming().profileCount == existing().profileCount - 1
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/system/profileRegistry).data.profileCount <= 10
+        && (
+          (
+            !exists(/databases/$(database)/documents/system/profileRegistry)
+            && getAfter(/databases/$(database)/documents/system/profileRegistry).data.profileCount == 1
+          )
+          ||
+          (
+            exists(/databases/$(database)/documents/system/profileRegistry)
+            && getAfter(/databases/$(database)/documents/system/profileRegistry).data.profileCount
+              == get(/databases/$(database)/documents/system/profileRegistry).data.profileCount + 1
+          )
+        );
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'avatarUrl', 'updatedAt']);
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && exists(/databases/$(database)/documents/system/profileRegistry)
+        && getAfter(/databases/$(database)/documents/system/profileRegistry).data.profileCount
+          == get(/databases/$(database)/documents/system/profileRegistry).data.profileCount - 1;
+
+      // --- Subcollection: /users/{userId}/playlists/{playlistId} ---
+      match /playlists/{playlistId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(playlistId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(playlistId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidPlaylist(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(playlistId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidPlaylist(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'tracks', 'updatedAt']);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(playlistId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      // --- Subcollection: /users/{userId}/crates/{crateId} ---
+      match /crates/{crateId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(crateId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(crateId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidCrate(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(crateId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidCrate(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'coverImage', 'tracks', 'updatedAt']);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(crateId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

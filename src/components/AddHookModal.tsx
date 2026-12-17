@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   FolderPlus,
   Loader2,
+  LogIn,
   Play,
   Scissors,
   Search,
@@ -17,6 +18,8 @@ interface AddHookModalProps {
   isOpen: boolean;
   customCrates: UserCustomCrate[];
   defaultAddedBy?: string;
+  isAuthenticated?: boolean;
+  onSignIn?: () => Promise<{ ok: boolean; error?: string }>;
   onClose: () => void;
   onAddToQueue: (track: Partial<TrackItem>, playNext?: boolean) => void;
   onCreateCustomCrate: (
@@ -55,7 +58,7 @@ function resizeCrateCoverFile(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
-        const size = 256;
+        const size = 224;
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
@@ -68,7 +71,17 @@ function resizeCrateCoverFile(file: File): Promise<string> {
         const sx = (img.width - minDim) / 2;
         const sy = (img.height - minDim) / 2;
         ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-        resolve(canvas.toDataURL('image/jpeg', 0.86));
+        let quality = 0.84;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+        while (dataUrl.length > 112000 && quality > 0.35) {
+          quality -= 0.12;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+        }
+        if (dataUrl.length > 118000) {
+          reject(new Error('Image is too large even after compression.'));
+          return;
+        }
+        resolve(dataUrl);
       };
       img.src = String(reader.result);
     };
@@ -80,6 +93,8 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
   isOpen,
   customCrates,
   defaultAddedBy = 'Host',
+  isAuthenticated = false,
+  onSignIn,
   onClose,
   onAddToQueue,
   onCreateCustomCrate,
@@ -358,6 +373,11 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
       return;
     }
 
+    if (!isAuthenticated) {
+      setErrorMsg('Sign in with Google to save custom crates to your cloud profile.');
+      return;
+    }
+
     setIsSaving(true);
     setErrorMsg(null);
     try {
@@ -606,6 +626,16 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                     <span className="text-xs font-semibold text-[#FAF6EC]">
                       Save to Profile Crate
                     </span>
+                    {!isAuthenticated && onSignIn && (
+                      <button
+                        type="button"
+                        onClick={() => void onSignIn()}
+                        className="liquid-glass-btn-primary inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-semibold cursor-pointer"
+                      >
+                        <LogIn className="h-3 w-3" />
+                        <span>Sign in with Google</span>
+                      </button>
+                    )}
                   </div>
                   {customCrates.length > 0 && (
                     <div className="liquid-glass-tabs flex items-center gap-1 rounded-xl border border-[#C87D4B]/24 p-0.5 text-[11px]">

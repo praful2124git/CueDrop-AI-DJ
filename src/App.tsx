@@ -165,11 +165,19 @@ export default function App() {
   } = usePartyRoom();
 
   const {
+    isAuthenticated,
+    isAuthBusy,
+    authError,
+    userEmail,
+    cloudProfileCount,
     profile,
     playlists,
     customCrates,
     isSavingProfile,
     isSavingPlaylist,
+    signInWithGoogle,
+    signOutAccount,
+    deleteAccount,
     saveProfile,
     savePlaylist,
     renamePlaylist,
@@ -179,6 +187,21 @@ export default function App() {
     deleteCustomCrate,
     deleteTrackFromCustomCrate,
   } = useUserProfile(clientId);
+
+  const handleDashboardSignIn = useCallback(async () => {
+    const res = await signInWithGoogle();
+    if (res.ok) {
+      showToast('Signed in with Google');
+    } else if (res.error) {
+      showToast(res.error);
+    }
+    return res;
+  }, [showToast, signInWithGoogle]);
+
+  const handleDashboardSignOut = useCallback(async () => {
+    await signOutAccount();
+    showToast('Logged out of CueDrop');
+  }, [showToast, signOutAccount]);
 
   const getNextForDeck = useCallback(
     (targetDeck: DeckId, excludeTrackId?: string): TrackItem | null => {
@@ -497,6 +520,8 @@ export default function App() {
         isTvOpen={tvOpen}
         viewMode={viewMode}
         profile={profile}
+        isAuthenticated={isAuthenticated}
+        isAuthBusy={isAuthBusy}
         onSelectTab={(tab) => {
           setActiveTab(tab);
         }}
@@ -507,6 +532,8 @@ export default function App() {
             setActiveTab('console');
           }
         }}
+        onSignIn={() => void handleDashboardSignIn()}
+        onSignOut={() => void handleDashboardSignOut()}
       />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 space-y-6">
@@ -704,6 +731,13 @@ export default function App() {
             onRemoveDeckTrack={removeTrackFromDeck}
             onOpenAddHook={() => setAddHookOpen(true)}
             onToast={showToast}
+            isAuthenticated={isAuthenticated}
+            isAuthBusy={isAuthBusy}
+            userEmail={userEmail}
+            profileAvatarUrl={profile.avatarUrl}
+            onOpenProfile={() => setActiveTab('profile')}
+            onSignIn={() => void handleDashboardSignIn()}
+            onSignOut={() => void handleDashboardSignOut()}
           />
         )}
 
@@ -784,17 +818,31 @@ export default function App() {
         {activeTab === 'profile' && (
           <ProfilePlaylistsView
             sectionFocus="profile"
+            isAuthenticated={isAuthenticated}
+            isAuthBusy={isAuthBusy}
+            authError={authError}
+            userEmail={userEmail}
+            cloudProfileCount={cloudProfileCount}
             profile={profile}
             playlists={playlists}
+            customCrates={customCrates}
             currentRotationTracks={currentRotationTracks}
             isSavingProfile={isSavingProfile}
             isSavingPlaylist={isSavingPlaylist}
+            onSignIn={handleDashboardSignIn}
+            onSignOut={handleDashboardSignOut}
+            onDeleteAccount={deleteAccount}
             onSaveProfile={saveProfile}
             onSavePlaylist={savePlaylist}
             onRenamePlaylist={renamePlaylist}
             onDeletePlaylist={deletePlaylist}
             onLoadPlaylistToConsole={handleLoadSavedPlaylistToConsole}
             onAppendPlaylistToQueue={handleAppendSavedPlaylistToQueue}
+            onLoadCrateToConsole={(genre, tracks) => {
+              handleLoadCrate(genre, tracks);
+              setActiveTab('console');
+            }}
+            onDeleteCustomCrate={deleteCustomCrate}
             onToast={showToast}
           />
         )}
@@ -831,6 +879,8 @@ export default function App() {
         isOpen={addHookOpen}
         customCrates={customCrates}
         defaultAddedBy={profile.displayName}
+        isAuthenticated={isAuthenticated}
+        onSignIn={handleDashboardSignIn}
         onClose={() => setAddHookOpen(false)}
         onAddToQueue={(track, playNext) => {
           addTrackToQueue({ ...track, addedBy: profile.displayName }, playNext);

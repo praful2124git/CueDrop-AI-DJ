@@ -1,5 +1,5 @@
 import React from 'react';
-import { Disc3, Monitor, Smartphone, Tv, User } from 'lucide-react';
+import { Disc3, LogIn, LogOut, Monitor, Smartphone, Tv, User } from 'lucide-react';
 import type { UserProfile } from '../types/dj';
 
 export type ActiveTab =
@@ -16,9 +16,13 @@ interface TopBarProps {
   isTvOpen: boolean;
   viewMode: ConsoleViewMode;
   profile: UserProfile;
+  isAuthenticated: boolean;
+  isAuthBusy: boolean;
   onSelectTab: (tab: ActiveTab) => void;
   onToggleTvMode: (open: boolean) => void;
   onChangeViewMode: (mode: ConsoleViewMode) => void;
+  onSignIn: () => void;
+  onSignOut: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -26,9 +30,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   isTvOpen,
   viewMode,
   profile,
+  isAuthenticated,
+  isAuthBusy,
   onSelectTab,
   onToggleTvMode,
   onChangeViewMode,
+  onSignIn,
+  onSignOut,
 }) => {
   const navItems: { id: ActiveTab; label: string }[] = [
     { id: 'console', label: 'Console' },
@@ -116,8 +124,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           </nav>
         )}
 
-        {/* Zone 3: Desktop/Mobile View Toggle + Top-Right Profile Section */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Desktop/Mobile View Toggle + Dashboard Sign In / Logout + My Profile */}
+        <div className="flex items-center gap-2 shrink-0">
           <div
             role="group"
             aria-label="Switch between Desktop and Mobile Mode"
@@ -153,20 +161,45 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
           </div>
 
+          {!isAuthenticated ? (
+            <button
+              type="button"
+              disabled={isAuthBusy}
+              onClick={onSignIn}
+              aria-label="Sign in with Google"
+              className="liquid-glass-btn-primary inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>{isAuthBusy ? 'Signing in...' : 'Sign In'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isAuthBusy}
+              onClick={onSignOut}
+              title="Log out"
+              aria-label="Log out"
+              className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/28 px-2.5 py-1.5 text-xs font-medium text-[#B0947E] hover:border-[#E6A972]/60 hover:text-[#FAF6EC] transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+            >
+              <LogOut className="h-3.5 w-3.5 text-[#E6A972]" />
+              <span className="hidden lg:inline">Log out</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
               onSelectTab('profile');
             }}
-            aria-label="Open Profile and Saved Playlists"
-            className={`liquid-glass-btn inline-flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+            aria-label="Open My Profile and Saved Playlists"
+            className={`liquid-glass-btn inline-flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'profile'
                 ? 'border-[#E6A972]/75 text-[#FAF6EC] shadow-[0_0_20px_rgba(200,125,75,0.22)]'
                 : 'border-[#C87D4B]/28 text-[#FAF6EC] hover:border-[#C87D4B]/65'
             }`}
           >
             <span className="h-7 w-7 overflow-hidden rounded-full border border-[#C87D4B]/75 bg-[#12100C] shrink-0 flex items-center justify-center">
-              {profile.avatarUrl ? (
+              {isAuthenticated && profile.avatarUrl ? (
                 <img
                   src={profile.avatarUrl}
                   alt={profile.displayName}
@@ -177,8 +210,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <User className="h-3.5 w-3.5 text-[#E6A972]" />
               )}
             </span>
-            <span className="hidden sm:inline max-w-[120px] truncate">
-              {profile.displayName}
+            <span className="hidden sm:inline max-w-[115px] truncate">
+              {isAuthenticated ? profile.displayName : 'My Profile'}
             </span>
           </button>
         </div>

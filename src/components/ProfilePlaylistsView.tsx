@@ -4,23 +4,43 @@ import {
   Check,
   Disc3,
   Edit3,
+  FolderOpen,
   ListPlus,
+  Lock,
+  LogIn,
+  LogOut,
   Play,
   Trash2,
   Upload,
   User,
 } from 'lucide-react';
 import { CURATED_CRATES } from '../data/curatedCrates';
-import type { SavedPlaylist, TrackItem, UserProfile } from '../types/dj';
+import { MAX_CLOUD_PROFILES } from '../firebase';
+import type {
+  GenreId,
+  SavedPlaylist,
+  TrackItem,
+  UserCustomCrate,
+  UserProfile,
+} from '../types/dj';
 import { formatSeconds } from '../utils/time';
 
 interface ProfilePlaylistsViewProps {
   sectionFocus: 'profile' | 'playlists';
+  isAuthenticated: boolean;
+  isAuthBusy: boolean;
+  authError: string | null;
+  userEmail: string | null;
+  cloudProfileCount: number | null;
   profile: UserProfile;
   playlists: SavedPlaylist[];
+  customCrates: UserCustomCrate[];
   currentRotationTracks: TrackItem[];
   isSavingProfile: boolean;
   isSavingPlaylist: boolean;
+  onSignIn: () => Promise<{ ok: boolean; error?: string }>;
+  onSignOut: () => Promise<void>;
+  onDeleteAccount: () => Promise<{ ok: boolean; error?: string }>;
   onSaveProfile: (updates: {
     displayName: string;
     bio: string;
@@ -39,6 +59,8 @@ interface ProfilePlaylistsViewProps {
   onDeletePlaylist: (playlistId: string) => Promise<boolean>;
   onLoadPlaylistToConsole: (playlist: SavedPlaylist) => void;
   onAppendPlaylistToQueue: (playlist: SavedPlaylist) => void;
+  onLoadCrateToConsole: (genre: GenreId, tracks: TrackItem[]) => void;
+  onDeleteCustomCrate: (crateId: string) => Promise<boolean>;
   onToast: (msg: string) => void;
 }
 
@@ -62,7 +84,7 @@ function resizeImageToAvatarDataUrl(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
-        const size = 256;
+        const size = 224;
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
@@ -75,7 +97,18 @@ function resizeImageToAvatarDataUrl(file: File): Promise<string> {
         const sx = (img.width - minDim) / 2;
         const sy = (img.height - minDim) / 2;
         ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-        resolve(canvas.toDataURL('image/jpeg', 0.86));
+
+        let quality = 0.84;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+        while (dataUrl.length > 112000 && quality > 0.35) {
+          quality -= 0.12;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+        }
+        if (dataUrl.length > 118000) {
+          reject(new Error('Image is too large even after compression.'));
+          return;
+        }
+        resolve(dataUrl);
       };
       img.src = String(reader.result);
     };
@@ -85,17 +118,28 @@ function resizeImageToAvatarDataUrl(file: File): Promise<string> {
 
 export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
   sectionFocus,
+  isAuthenticated,
+  isAuthBusy,
+  authError,
+  userEmail,
+  cloudProfileCount,
   profile,
   playlists,
+  customCrates,
   currentRotationTracks,
   isSavingProfile,
   isSavingPlaylist,
+  onSignIn,
+  onSignOut,
+  onDeleteAccount,
   onSaveProfile,
   onSavePlaylist,
   onRenamePlaylist,
   onDeletePlaylist,
   onLoadPlaylistToConsole,
   onAppendPlaylistToQueue,
+  onLoadCrateToConsole,
+  onDeleteCustomCrate,
   onToast,
 }) => {
   const [displayName, setDisplayName] = useState(profile.displayName);
@@ -103,6 +147,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
   const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const [playlistName, setPlaylistName] = useState('');
   const [playlistDesc, setPlaylistDesc] = useState('');
@@ -152,7 +197,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
       return;
     }
     setProfileSaved(true);
-    onToast('Selector profile saved');
+    onToast('My Profile synced to cloud');
     setTimeout(() => setProfileSaved(false), 2200);
   };
 
@@ -192,28 +237,156 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
     }
   };
 
+  // Unauthenticated Gate: OAuth-Only Profile Creation & Cross-Device Access
+  if (!isAuthenticated) {
+    return (
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+        <section
+          aria-label="My Profile Social Login"
+          className="liquid-glass-card rounded-2xl border border-[#E6A972]/45 p-6 lg:col-span-6 space-y-5"
+        >
+          <div className="flex items-center justify-between border-b border-[#C87D4B]/18 pb-4">
+            <div>
+              <h2 className="font-display text-2xl font-semibold text-[#FAF6EC]">
+                My Profile
+              </h2>
+              <p className="mt-0.5 text-xs text-[#B0947E]">
+                OAuth social sign-in required for cloud profiles, playlists &amp; crates
+              </p>
+            </div>
+            <User className="h-5 w-5 text-[#E6A972]" />
+          </div>
+
+          <div className="liquid-glass-subcard rounded-xl border border-[#C87D4B]/24 p-5 space-y-4">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#C87D4B]/55 bg-[#12100C]">
+                <Lock className="h-6 w-6 text-[#E6A972]" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-semibold text-[#FAF6EC]">
+                  Sign in with Google
+                </h3>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#B0947E]">
+                  Profiles are created exclusively via Google OAuth (up to{' '}
+                  {MAX_CLOUD_PROFILES} profiles). Log in on any device to access your
+                  DJ profile, saved playlists, and custom crates.
+                </p>
+              </div>
+            </div>
+
+            {authError && (
+              <p className="rounded-xl border border-[#C24B3A]/45 bg-[#C24B3A]/10 px-3.5 py-2.5 text-xs font-medium text-[#F4A79D]">
+                {authError}
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={isAuthBusy}
+              onClick={() => void onSignIn()}
+              className="liquid-glass-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-all cursor-pointer disabled:opacity-50"
+            >
+              <LogIn className="h-4 w-4" />
+              <span>
+                {isAuthBusy ? 'Connecting Google Account...' : 'Sign in with Google'}
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <section
+          aria-label="Saved Playlists & Crates Locked"
+          className="liquid-glass-card rounded-2xl border border-[#C87D4B]/26 p-6 lg:col-span-6 flex flex-col justify-between space-y-5"
+        >
+          <div className="border-b border-[#C87D4B]/18 pb-4">
+            <h2 className="font-display text-2xl font-semibold text-[#FAF6EC]">
+              Saved Playlists &amp; Crates
+            </h2>
+            <p className="mt-0.5 text-xs text-[#B0947E]">
+              Your sets and custom YouTube hooks sync automatically across devices
+            </p>
+          </div>
+
+          <div className="py-8 text-center space-y-3">
+            <Disc3 className="mx-auto h-10 w-10 text-[#C87D4B]/70" />
+            <p className="text-sm font-medium text-[#FAF6EC]">
+              Sign in to unlock your cloud library
+            </p>
+            <p className="mx-auto max-w-sm text-xs leading-relaxed text-[#B0947E]">
+              Once signed in with Google, every playlist and custom crate you save
+              follows your account on desktop, tablet, or phone.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={isAuthBusy}
+            onClick={() => void onSignIn()}
+            className="liquid-glass-btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C87D4B]/45 px-4 py-2.5 text-xs font-semibold text-[#FAF6EC] hover:border-[#E6A972] transition-all cursor-pointer disabled:opacity-50"
+          >
+            <LogIn className="h-3.5 w-3.5 text-[#E6A972]" />
+            <span>Continue with Google</span>
+          </button>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-      {/* Left: DJ Profile Customizer */}
+      {/* Left: My Profile (OAuth Account + Profile Editor) */}
       <section
-        aria-label="Selector Profile"
+        aria-label="My Profile"
         className={`liquid-glass-card rounded-2xl border p-6 lg:col-span-5 ${
           sectionFocus === 'profile'
             ? 'border-[#E6A972]/55'
             : 'border-[#C87D4B]/26'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[#C87D4B]/18 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#C87D4B]/18 pb-4">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#FAF6EC]">
-              Selector Profile
+              My Profile
             </h2>
             <p className="mt-0.5 text-xs text-[#B0947E]">
-              Customize your DJ identity for party rooms, requests, and saved sets
+              {userEmail ? userEmail : 'Google OAuth synced'}
+              {typeof cloudProfileCount === 'number'
+                ? ` · ${cloudProfileCount}/${MAX_CLOUD_PROFILES} slots`
+                : ''}
             </p>
           </div>
-          <User className="h-5 w-5 text-[#E6A972]" />
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={isAuthBusy}
+              onClick={() => void onSignIn()}
+              title="Switch Google account"
+              className="liquid-glass-btn inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/30 px-2.5 py-1.5 text-[11px] font-medium text-[#FAF6EC] hover:border-[#E6A972] transition-all cursor-pointer disabled:opacity-50"
+            >
+              <LogIn className="h-3 w-3 text-[#E6A972]" />
+              <span>Switch</span>
+            </button>
+            <button
+              type="button"
+              disabled={isAuthBusy}
+              onClick={() => {
+                void onSignOut();
+                onToast('Logged out of CueDrop');
+              }}
+              className="liquid-glass-btn inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/30 px-2.5 py-1.5 text-[11px] font-medium text-[#FAF6EC] hover:border-[#C24B3A] hover:text-[#F4A79D] transition-all cursor-pointer disabled:opacity-50"
+            >
+              <LogOut className="h-3 w-3 text-[#E6A972]" />
+              <span>Log out</span>
+            </button>
+          </div>
         </div>
+
+        {authError && (
+          <p className="mt-4 rounded-xl border border-[#C24B3A]/45 bg-[#C24B3A]/10 px-3 py-2 text-xs text-[#F4A79D]">
+            {authError}
+          </p>
+        )}
 
         {/* Live Profile Preview Banner */}
         <div className="liquid-glass-subcard mt-5 flex items-center gap-4 rounded-xl border border-[#C87D4B]/22 p-4">
@@ -239,8 +412,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
               {bio.trim() || 'No bio added yet.'}
             </p>
             <p className="mt-1.5 font-mono-tabular text-[11px] text-[#E6A972]">
-              {playlists.length} saved{' '}
-              {playlists.length === 1 ? 'playlist' : 'playlists'}
+              {playlists.length} playlists · {customCrates.length} crates
             </p>
           </div>
         </div>
@@ -363,11 +535,53 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
             )}
           </button>
         </form>
+
+        {/* Delete Profile Slot */}
+        <div className="mt-5 border-t border-[#C87D4B]/18 pt-4">
+          {!confirmDeleteOpen ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteOpen(true)}
+              className="text-xs text-[#B0947E] hover:text-[#C24B3A] transition-colors cursor-pointer"
+            >
+              Delete cloud profile &amp; free slot
+            </button>
+          ) : (
+            <div className="liquid-glass-subcard rounded-xl border border-[#C24B3A]/45 p-3 space-y-2.5">
+              <p className="text-xs text-[#FAF6EC]">
+                Remove your profile, playlists, and crates from the cloud?
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isAuthBusy}
+                  onClick={async () => {
+                    const res = await onDeleteAccount();
+                    if (res.ok) {
+                      setConfirmDeleteOpen(false);
+                      onToast('Cloud profile deleted');
+                    }
+                  }}
+                  className="rounded-lg border border-[#C24B3A]/70 bg-[#C24B3A]/20 px-3 py-1.5 text-xs font-semibold text-[#F4A79D] hover:bg-[#C24B3A]/35 cursor-pointer disabled:opacity-50"
+                >
+                  Confirm Delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(false)}
+                  className="text-xs text-[#B0947E] hover:text-[#FAF6EC] cursor-pointer px-2 py-1"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Right: Save Current Mix & Manage Saved Playlists */}
+      {/* Right: Saved Party Playlists & Synced Custom Crates */}
       <section
-        aria-label="Saved Party Playlists"
+        aria-label="Saved Party Playlists and Crates"
         className={`liquid-glass-card rounded-2xl border p-6 lg:col-span-7 space-y-6 ${
           sectionFocus === 'playlists'
             ? 'border-[#E6A972]/55'
@@ -380,7 +594,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
               Saved Party Playlists
             </h2>
             <p className="mt-0.5 text-xs text-[#B0947E]">
-              Snapshot your current rotation with custom hook timestamps and reload anytime
+              Synced across every device signed into your Google profile
             </p>
           </div>
           <span className="font-mono-tabular text-xs text-[#E6A972]">
@@ -439,12 +653,12 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
         {/* Saved Playlists List */}
         <div className="divide-y divide-[rgba(200,125,75,0.12)]">
           {playlists.length === 0 ? (
-            <div className="py-12 text-center">
+            <div className="py-10 text-center">
               <p className="text-sm font-medium text-[#FAF6EC]">
                 No saved playlists yet
               </p>
               <p className="mt-1 text-xs text-[#B0947E]">
-                Load a crate or add custom YouTube hooks, then save your setlist above for future parties.
+                Load a crate or add custom YouTube hooks, then save your setlist above to access it on any device.
               </p>
             </div>
           ) : (
@@ -566,6 +780,76 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
                 </div>
               );
             })
+          )}
+        </div>
+
+        {/* Synced Custom Crates */}
+        <div className="border-t border-[#C87D4B]/18 pt-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FolderOpen className="h-4 w-4 text-[#E6A972]" />
+              <h3 className="font-display text-lg font-semibold text-[#FAF6EC]">
+                Saved Custom Crates
+              </h3>
+            </div>
+            <span className="font-mono-tabular text-xs text-[#B0947E]">
+              {customCrates.length} crates
+            </span>
+          </div>
+
+          {customCrates.length === 0 ? (
+            <p className="text-xs text-[#B0947E]">
+              No custom crates saved yet. Create one from "+ Add Custom Hook" in Crates to sync it across devices.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {customCrates.map((crate) => (
+                <div
+                  key={crate.id}
+                  className="liquid-glass-subcard flex items-center justify-between gap-3 rounded-xl border border-[#C87D4B]/24 p-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={crate.coverImage || '/assets/aistudio/image_2f6e878a.png'}
+                      alt={crate.name}
+                      referrerPolicy="no-referrer"
+                      className="h-11 w-11 rounded-lg object-cover border border-[#C87D4B]/30 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#FAF6EC] truncate">
+                        {crate.name}
+                      </p>
+                      <p className="font-mono-tabular text-[11px] text-[#B0947E]">
+                        {crate.tracks.length}{' '}
+                        {crate.tracks.length === 1 ? 'hook' : 'hooks'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={crate.tracks.length === 0}
+                      onClick={() => onLoadCrateToConsole(crate.id, crate.tracks)}
+                      className="liquid-glass-btn-primary inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer disabled:opacity-40"
+                    >
+                      <Play className="h-3 w-3" />
+                      <span>Load</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await onDeleteCustomCrate(crate.id);
+                        if (ok) onToast(`Deleted "${crate.name}" crate`);
+                      }}
+                      aria-label={`Delete ${crate.name}`}
+                      className="liquid-glass-btn rounded-lg border border-[#C87D4B]/24 p-1.5 text-[#B0947E] hover:text-[#C24B3A] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </section>

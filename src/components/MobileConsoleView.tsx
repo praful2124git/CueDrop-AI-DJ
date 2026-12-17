@@ -5,6 +5,8 @@ import {
   GripVertical,
   Link2,
   ListPlus,
+  LogIn,
+  LogOut,
   Pause,
   Play,
   Plus,
@@ -14,6 +16,7 @@ import {
   Send,
   SkipForward,
   Trash2,
+  User,
 } from 'lucide-react';
 import { CURATED_CRATES } from '../data/curatedCrates';
 import type {
@@ -60,6 +63,13 @@ interface MobileConsoleViewProps {
   onRemoveDeckTrack: (deckId: DeckId, trackId: string) => void;
   onOpenAddHook: () => void;
   onToast: (msg: string) => void;
+  isAuthenticated: boolean;
+  isAuthBusy: boolean;
+  userEmail: string | null;
+  profileAvatarUrl: string;
+  onOpenProfile: () => void;
+  onSignIn: () => void;
+  onSignOut: () => void;
 }
 
 type MobileSubTab = 'queue' | 'crates' | 'decks';
@@ -98,6 +108,13 @@ export const MobileConsoleView: React.FC<MobileConsoleViewProps> = ({
   onRemoveDeckTrack,
   onOpenAddHook,
   onToast,
+  isAuthenticated,
+  isAuthBusy,
+  userEmail,
+  profileAvatarUrl,
+  onOpenProfile,
+  onSignIn,
+  onSignOut,
 }) => {
   const [subTab, setSubTab] = useState<MobileSubTab>('queue');
   const [selectedCrateId, setSelectedCrateId] = useState<string>(
@@ -210,6 +227,60 @@ export const MobileConsoleView: React.FC<MobileConsoleViewProps> = ({
 
   return (
     <div className="mx-auto w-full max-w-md space-y-4 pb-8">
+      {/* Compact Dashboard Account Bar (Sign In / My Profile / Log out) */}
+      <div className="liquid-glass-subcard flex items-center justify-between gap-2 rounded-2xl border border-[#C87D4B]/28 px-3.5 py-2.5">
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#C87D4B]/65 bg-[#12100C]">
+            {isAuthenticated && profileAvatarUrl ? (
+              <img
+                src={profileAvatarUrl}
+                alt={addedByName}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <User className="h-3.5 w-3.5 text-[#E6A972]" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-[#FAF6EC]">
+              {isAuthenticated ? addedByName : 'My Profile'}
+            </p>
+            <p className="truncate text-[10px] text-[#B0947E]">
+              {isAuthenticated
+                ? userEmail || 'Synced across devices'
+                : 'Sign in with Google for playlists'}
+            </p>
+          </div>
+        </button>
+
+        {!isAuthenticated ? (
+          <button
+            type="button"
+            disabled={isAuthBusy}
+            onClick={onSignIn}
+            className="liquid-glass-btn-primary inline-flex shrink-0 items-center gap-1 rounded-xl border px-3 py-1.5 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+          >
+            <LogIn className="h-3 w-3" />
+            <span>{isAuthBusy ? 'Signing in...' : 'Sign In'}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={isAuthBusy}
+            onClick={onSignOut}
+            className="liquid-glass-btn inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#C87D4B]/30 px-2.5 py-1.5 text-[11px] font-medium text-[#FAF6EC] hover:border-[#C24B3A] cursor-pointer disabled:opacity-50"
+          >
+            <LogOut className="h-3 w-3 text-[#E6A972]" />
+            <span>Log out</span>
+          </button>
+        )}
+      </div>
+
       {/* Compact Black & Copper-Gold Liquid Glass Mobile Player */}
       <section className="copper-bezel rounded-2xl border border-[#C87D4B]/38 p-4">
           <div className="flex items-center justify-between text-[11px] font-mono-tabular text-[#B0947E] mb-3">

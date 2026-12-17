@@ -98,6 +98,8 @@ export interface UserProfile {
   bio: string;
   avatarUrl: string;
   updatedAt: number;
+  email?: string | null;
+  isAuthenticated?: boolean;
 }
 
 export interface SavedPlaylist {
