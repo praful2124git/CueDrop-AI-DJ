@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-chassis: #050505;
+    --bg-surface: #0b0908;
+    --bg-panel: #120e0b;
+    --bg-panel-elevated: #1a130e;
+    --text-cream: #faf6ec;
+    --text-sand: #b0947e;
+    --accent-copper: #c87d4b;
+    --accent-copper-bright: #e6a972;
+    --accent-copper-deep: #8c4e27;
+    --accent-crimson: #c24b3a;
+    --border-hairline: rgba(200, 125, 75, 0.24);
+  }
+
+  body {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-chassis);
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(200, 125, 75, 0.08) 0%, transparent 55%),
+      repeating-linear-gradient(
+        0deg,
+        rgba(230, 169, 114, 0.014) 0px,
+        rgba(230, 169, 114, 0.014) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    color: var(--text-cream);
+  }
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Brushed Copper-Gold Metallic Texture Utilities */
+.copper-brushed {
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(230, 169, 114, 0.22) 0%,
+      rgba(200, 125, 75, 0.08) 45%,
+      rgba(140, 78, 39, 0.18) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 194, 0.04) 0px,
+      rgba(255, 224, 194, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.copper-bezel {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(230, 169, 114, 0.03) 0px,
+      rgba(230, 169, 114, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #16100c 0%, #0b0806 55%, #060504 100%);
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: vinyl-spin 2.2s linear infinite;
+}
+
+.animate-vinyl-paused {
+  animation: vinyl-spin 2.2s linear infinite;
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vinyl-spin {
+    animation: none;
+  }
+}
+
+/* Milled Brushed Copper-Gold & Obsidian Analog Fader */
+input[type="range"].analog-fader {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].analog-fader::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #020202 0%, #17100b 100%);
+  border: 1px solid rgba(200, 125, 75, 0.35);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+input[type="range"].analog-fader::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 44px;
+  margin-top: -18px;
+  border-radius: 4px;
+  background: linear-gradient(
+    180deg,
+    #362317 0%,
+    #17100b 44%,
+    #e6a972 46%,
+    #c87d4b 54%,
+    #17100b 56%,
+    #080605 100%
+  );
+  border: 1px solid rgba(230, 169, 114, 0.7);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 224, 194, 0.16);
+}
+
+input[type="range"].analog-fader::-moz-range-track {
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #020202 0%, #17100b 100%);
+  border: 1px solid rgba(200, 125, 75, 0.35);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+input[type="range"].analog-fader::-moz-range-thumb {
+  width: 26px;
+  height: 44px;
+  border-radius: 4px;
+  background: linear-gradient(
+    180deg,
+    #362317 0%,
+    #17100b 44%,
+    #e6a972 46%,
+    #c87d4b 54%,
+    #17100b 56%,
+    #080605 100%
+  );
+  border: 1px solid rgba(230, 169, 114, 0.7);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.85);
+}
+
+/* Subtle Brushed Copper Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(5, 5, 5, 0.85);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(200, 125, 75, 0.32);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(230, 169, 114, 0.6);
+}

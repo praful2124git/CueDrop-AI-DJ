@@ -1,0 +1,8 @@
+{
+  "name": "CueDrop",
+  "description": "Automated retro vinyl party DJ and dual-deck YouTube hook mixer with live guest requests and TV visualizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
