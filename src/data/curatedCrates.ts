@@ -85,28 +85,6 @@ export const CURATED_CRATES: CrateDefinition[] = [
         230,
         128
       ),
-      makeCuratedTrack(
-        'bp-5',
-        'GJMB6ihX_bs',
-        'Mundian To Bach Ke',
-        'Panjabi MC',
-        'bollywood-punjabi',
-        26,
-        72,
-        238,
-        101
-      ),
-      makeCuratedTrack(
-        'bp-6',
-        'vTIIMJ9IBhw',
-        'Tunak Tunak Tun',
-        'Daler Mehndi',
-        'bollywood-punjabi',
-        34,
-        80,
-        256,
-        134
-      ),
     ],
   },
   {

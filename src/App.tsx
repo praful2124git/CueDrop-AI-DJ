@@ -36,21 +36,30 @@ function loadStoredStringArray(key: string): string[] {
   return [];
 }
 
+const REMOVED_TRACK_YOUTUBE_IDS = new Set(['GJMB6ihX_bs', 'vTIIMJ9IBhw']);
+
 function loadStoredDeckList(key: string, fallbackCrateIndex: number): TrackItem[] {
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw) as TrackItem[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) {
+        const cleaned = parsed.filter(
+          (t) => t && !REMOVED_TRACK_YOUTUBE_IDS.has(t.youtubeId)
+        );
+        if (cleaned.length > 0) return cleaned;
+      }
     }
   } catch {
     // Ignore storage error
   }
   const crate = CURATED_CRATES[fallbackCrateIndex] ?? CURATED_CRATES[0];
-  return crate.tracks.map((t, i) => ({
-    ...t,
-    id: `${key}-${t.id}-${i}`,
-  }));
+  return crate.tracks
+    .filter((t) => !REMOVED_TRACK_YOUTUBE_IDS.has(t.youtubeId))
+    .map((t, i) => ({
+      ...t,
+      id: `${key}-${t.id}-${i}`,
+    }));
 }
 
 const MOBILE_BREAKPOINT_PX = 768;

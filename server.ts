@@ -134,15 +134,57 @@ function schedulePersist(): void {
   }, 400);
 }
 
+const REMOVED_TRACK_YOUTUBE_IDS = new Set(['GJMB6ihX_bs', 'vTIIMJ9IBhw']);
+
+function stripRemovedTracks(tracks: TrackItem[] | undefined): TrackItem[] {
+  if (!Array.isArray(tracks)) return [];
+  return tracks.filter((t) => !REMOVED_TRACK_YOUTUBE_IDS.has(t.youtubeId));
+}
+
 function loadPersistedRooms(): void {
   try {
     if (!fs.existsSync(ROOMS_FILE)) return;
     const raw = fs.readFileSync(ROOMS_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Record<string, StoredRoom>;
+    let changed = false;
     for (const [code, room] of Object.entries(parsed)) {
       if (room && room.code) {
-        rooms.set(code, { ...room, connectedCount: 0 });
+        const cleanQueue = stripRemovedTracks(room.queue);
+        const cleanCustom = stripRemovedTracks(room.customCrate);
+        const cleanHistory = stripRemovedTracks(room.history);
+        const currentTrack =
+          room.nowPlaying?.track &&
+          REMOVED_TRACK_YOUTUBE_IDS.has(room.nowPlaying.track.youtubeId)
+            ? cleanQueue[0] ?? null
+            : room.nowPlaying?.track ?? null;
+        const nextTrack = cleanQueue[0] ?? null;
+
+        if (
+          cleanQueue.length !== (room.queue?.length ?? 0) ||
+          cleanCustom.length !== (room.customCrate?.length ?? 0) ||
+          cleanHistory.length !== (room.history?.length ?? 0) ||
+          currentTrack !== room.nowPlaying?.track ||
+          nextTrack?.id !== room.nowPlaying?.nextTrack?.id
+        ) {
+          changed = true;
+        }
+
+        rooms.set(code, {
+          ...room,
+          queue: cleanQueue,
+          customCrate: cleanCustom,
+          history: cleanHistory,
+          nowPlaying: {
+            ...room.nowPlaying,
+            track: currentTrack,
+            nextTrack,
+          },
+          connectedCount: 0,
+        });
       }
+    }
+    if (changed) {
+      persistRoomsNow();
     }
   } catch (err) {
     console.error('Failed to load rooms:', err);
