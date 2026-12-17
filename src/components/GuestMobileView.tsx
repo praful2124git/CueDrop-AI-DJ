@@ -164,65 +164,65 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
   return (
     <div className="mx-auto max-w-2xl space-y-6 pb-12">
       {/* Now Playing Card */}
-      <section className="rounded-xl border border-[#C87D4B]/45 bg-[#0B0A08] p-5 shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
-        <div className="flex items-center justify-between text-xs text-[#B0947E] mb-3">
-          <span className="font-mono-tabular font-semibold text-[#E6A972]">
-            ROOM {room.code}
-          </span>
-          <span>{room.nowPlaying.isPlaying ? 'Spinning Live' : 'Paused'}</span>
-        </div>
-
-        {nowTrack ? (
-          <div className="flex items-center gap-4">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-[#C87D4B]/80 bg-[#050505]">
-              <img
-                src={nowTrack.thumbnailUrl}
-                alt={nowTrack.title}
-                referrerPolicy="no-referrer"
-                className={`h-full w-full object-cover ${
-                  room.nowPlaying.isPlaying ? 'animate-vinyl-spin' : ''
-                }`}
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-display text-xl font-semibold text-[#FAF6EC] leading-snug break-words">
-                {nowTrack.title}
-              </h2>
-              <p className="text-xs text-[#B0947E] truncate">
-                {nowTrack.artist}
-                <span className="mx-1.5" aria-hidden="true">
-                  ·
-                </span>
-                {formatGenreLabel(nowTrack.genre)}
-              </p>
-            </div>
+      <section className="copper-bezel rounded-2xl border border-[#C87D4B]/45 p-5">
+          <div className="flex items-center justify-between text-xs text-[#B0947E] mb-3">
+            <span className="font-mono-tabular font-semibold text-[#E6A972]">
+              ROOM {room.code}
+            </span>
+            <span>{room.nowPlaying.isPlaying ? 'Spinning Live' : 'Paused'}</span>
           </div>
-        ) : (
-          <div className="flex items-center gap-3 text-sm text-[#B0947E]">
-            <Disc3 className="h-6 w-6 text-[#C87D4B]" />
-            <span>Waiting for the DJ to drop the first record</span>
-          </div>
-        )}
 
-        {/* Guest Crowd Reactions */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#C87D4B]/15 pt-3">
-          <span className="text-xs text-[#B0947E] mr-1">Send to TV:</span>
-          {['Turn Up', 'Drop It', 'Encore'].map((label) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => handleHype(label)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#C87D4B]/25 bg-[#12100C] px-3 py-1.5 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] active:scale-95 transition-all cursor-pointer"
-            >
-              <Flame className="h-3.5 w-3.5 text-[#E6A972]" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
+          {nowTrack ? (
+            <div className="flex items-center gap-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-[#C87D4B]/80 bg-[#050505]">
+                <img
+                  src={nowTrack.thumbnailUrl}
+                  alt={nowTrack.title}
+                  referrerPolicy="no-referrer"
+                  className={`h-full w-full object-cover ${
+                    room.nowPlaying.isPlaying ? 'animate-vinyl-spin' : ''
+                  }`}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-xl font-semibold text-[#FAF6EC] leading-snug break-words">
+                  {nowTrack.title}
+                </h2>
+                <p className="text-xs text-[#B0947E] truncate">
+                  {nowTrack.artist}
+                  <span className="mx-1.5" aria-hidden="true">
+                    ·
+                  </span>
+                  {formatGenreLabel(nowTrack.genre)}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 text-sm text-[#B0947E]">
+              <Disc3 className="h-6 w-6 text-[#C87D4B]" />
+              <span>Waiting for the DJ to drop the first record</span>
+            </div>
+          )}
+
+          {/* Guest Crowd Reactions */}
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#C87D4B]/18 pt-3">
+            <span className="text-xs text-[#B0947E] mr-1">Send to TV:</span>
+            {['Turn Up', 'Drop It', 'Encore'].map((label) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => handleHype(label)}
+                className="liquid-glass-btn inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/30 px-3 py-1.5 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972] transition-all cursor-pointer"
+              >
+                <Flame className="h-3.5 w-3.5 text-[#E6A972]" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
       </section>
 
       {/* Request a Song via YouTube Song Name Suggestions (Auto-Hook Engine) */}
-      <section className="rounded-xl border border-[#C87D4B]/22 bg-[#0B0A08] p-5">
+      <section className="liquid-glass-card rounded-2xl border border-[#C87D4B]/26 p-5">
         <h3 className="font-display text-lg font-semibold text-[#FAF6EC]">
           Request a Song
         </h3>
@@ -240,7 +240,7 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
               onChange={(e) => setGuestName(e.target.value)}
               placeholder="Your name"
               disabled={room.settings.guestRequestsLocked}
-              className="rounded-lg border border-[#C87D4B]/25 bg-[#050505] px-3 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#C87D4B] focus:outline-none disabled:opacity-50"
+              className="liquid-glass-subcard rounded-xl border border-[#C87D4B]/28 px-3 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#E6A972] focus:outline-none disabled:opacity-50"
             />
             <div className="relative sm:col-span-2">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#B0947E]" />
@@ -253,7 +253,7 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
                 }}
                 placeholder="Search song name (or paste YouTube link)..."
                 disabled={room.settings.guestRequestsLocked}
-                className="w-full rounded-lg border border-[#C87D4B]/25 bg-[#050505] pl-9 pr-9 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#C87D4B] focus:outline-none disabled:opacity-50"
+                className="liquid-glass-subcard w-full rounded-xl border border-[#C87D4B]/28 pl-9 pr-9 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#E6A972] focus:outline-none disabled:opacity-50"
               />
               {isSearching && (
                 <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-[#E6A972]" />
@@ -263,7 +263,7 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
 
           {/* YouTube Suggestions Dropdown List */}
           {suggestions.length > 0 && !room.settings.guestRequestsLocked && (
-            <div className="divide-y divide-[rgba(200,125,75,0.12)] overflow-hidden rounded-lg border border-[#C87D4B]/30 bg-[#050505]">
+            <div className="liquid-glass-subcard divide-y divide-[rgba(200,125,75,0.14)] overflow-hidden rounded-xl border border-[#C87D4B]/32">
               {suggestions.map((item) => {
                 const isAdding = submittingId === item.youtubeId;
                 return (
@@ -294,7 +294,7 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
                       </div>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[#C87D4B] px-2.5 py-1.5 text-xs font-semibold text-[#050505] shrink-0">
+                    <span className="liquid-glass-btn-primary inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold shrink-0">
                       {isAdding ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
@@ -317,8 +317,8 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
       </section>
 
       {/* Guest Voting List */}
-      <section className="rounded-xl border border-[#C87D4B]/22 bg-[#0B0A08] p-5">
-        <div className="flex items-center justify-between border-b border-[#C87D4B]/15 pb-3">
+      <section className="liquid-glass-card rounded-2xl border border-[#C87D4B]/26 p-5">
+        <div className="flex items-center justify-between border-b border-[#C87D4B]/18 pb-3">
           <h3 className="font-display text-lg font-semibold text-[#FAF6EC]">
             Vote What Plays Next
           </h3>
@@ -327,7 +327,7 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
           </span>
         </div>
 
-        <div className="mt-3 divide-y divide-[rgba(200, 125, 75,0.1)]">
+        <div className="mt-3 divide-y divide-[rgba(200,125,75,0.12)]">
           {room.queue.length === 0 ? (
             <p className="py-8 text-center text-xs text-[#B0947E]">
               No songs in the queue yet — search a song name above to request one.
@@ -345,7 +345,7 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
                       src={track.thumbnailUrl}
                       alt={track.title}
                       referrerPolicy="no-referrer"
-                      className="mt-0.5 h-11 w-14 rounded object-cover border border-[#C87D4B]/20 shrink-0"
+                      className="mt-0.5 h-11 w-14 rounded-lg object-cover border border-[#C87D4B]/25 shrink-0"
                     />
                     <div className="min-w-0 flex-1" title={track.title}>
                       <p className="text-sm font-semibold text-[#FAF6EC] leading-snug break-words">
@@ -369,10 +369,10 @@ export const GuestMobileView: React.FC<GuestMobileViewProps> = ({
                     onClick={() => onVote(track.id)}
                     title={voted ? 'Remove upvote' : 'Upvote song'}
                     aria-label={voted ? `Remove upvote for ${track.title}` : `Upvote ${track.title}`}
-                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                    className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer shrink-0 ${
                       voted
-                        ? 'border-[#C87D4B] bg-[#C87D4B] text-[#050505]'
-                        : 'border-[#C87D4B]/25 bg-[#050505] text-[#FAF6EC] hover:border-[#C87D4B]'
+                        ? 'liquid-glass-tab-active border-[#E6A972]/75'
+                        : 'liquid-glass-btn border-[#C87D4B]/28 text-[#FAF6EC] hover:border-[#E6A972]'
                     }`}
                   >
                     <ArrowUp className="h-3.5 w-3.5" />

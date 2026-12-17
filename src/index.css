@@ -3,31 +3,49 @@
 @layer base {
   :root {
     --bg-chassis: #050505;
-    --bg-surface: #0b0908;
-    --bg-panel: #120e0b;
-    --bg-panel-elevated: #1a130e;
+    --bg-surface: rgba(14, 11, 9, 0.64);
+    --bg-panel: rgba(20, 15, 11, 0.58);
+    --bg-panel-elevated: rgba(32, 24, 17, 0.68);
     --text-cream: #faf6ec;
     --text-sand: #b0947e;
     --accent-copper: #c87d4b;
     --accent-copper-bright: #e6a972;
     --accent-copper-deep: #8c4e27;
     --accent-crimson: #c24b3a;
-    --border-hairline: rgba(200, 125, 75, 0.24);
+    --border-hairline: rgba(230, 169, 114, 0.24);
   }
 
   body {
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--bg-chassis);
     background-image:
-      radial-gradient(ellipse at 50% 0%, rgba(200, 125, 75, 0.08) 0%, transparent 55%),
-      repeating-linear-gradient(
-        0deg,
-        rgba(230, 169, 114, 0.014) 0px,
-        rgba(230, 169, 114, 0.014) 1px,
-        transparent 1px,
-        transparent 3px
+      radial-gradient(ellipse 65% 48% at 15% 8%, rgba(168, 92, 46, 0.14) 0%, transparent 65%),
+      radial-gradient(ellipse 58% 45% at 85% 18%, rgba(200, 125, 75, 0.11) 0%, transparent 65%),
+      radial-gradient(ellipse 70% 50% at 50% 92%, rgba(120, 62, 28, 0.1) 0%, transparent 70%),
+      linear-gradient(
+        160deg,
+        #0b0807 0%,
+        #120c09 48%,
+        #080605 100%
       );
+    background-attachment: fixed;
     color: var(--text-cream);
+  }
+
+  button {
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease,
+      border-color 180ms ease,
+      background 180ms ease,
+      color 180ms ease,
+      opacity 180ms ease;
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.97);
   }
 }
 
@@ -40,34 +58,207 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Brushed Copper-Gold Metallic Texture Utilities */
+/* Smoked Espresso & Copper-Gold Liquid Glass Cards, Panels, Tabs & Buttons */
+.liquid-glass-card {
+  position: relative;
+  background:
+    linear-gradient(
+      148deg,
+      rgba(255, 240, 224, 0.055) 0%,
+      rgba(255, 240, 224, 0.01) 32%,
+      rgba(12, 8, 6, 0.62) 100%
+    ),
+    rgba(19, 13, 10, 0.62);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 238, 220, 0.13),
+    inset 0 -1px 0 rgba(200, 125, 75, 0.08);
+}
+
+.liquid-glass-subcard {
+  background:
+    linear-gradient(
+      160deg,
+      rgba(255, 240, 224, 0.035) 0%,
+      rgba(10, 7, 6, 0.68) 100%
+    ),
+    rgba(13, 9, 7, 0.66);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 238, 220, 0.08),
+    inset 0 -1px 0 rgba(200, 125, 75, 0.05);
+}
+
+.liquid-glass-tabs {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 240, 224, 0.04) 0%,
+      rgba(10, 7, 6, 0.72) 100%
+    ),
+    rgba(12, 9, 7, 0.68);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 238, 220, 0.1),
+    inset 0 -1px 0 rgba(200, 125, 75, 0.06);
+}
+
+.liquid-glass-tab-active {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(230, 169, 114, 0.22) 0%,
+      rgba(200, 125, 75, 0.1) 100%
+    ),
+    rgba(32, 22, 16, 0.78);
+  color: #faf6ec;
+  border: 1px solid rgba(230, 169, 114, 0.72);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 240, 222, 0.24),
+    inset 0 -1px 0 rgba(200, 125, 75, 0.16);
+}
+
+.liquid-glass-btn {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 240, 224, 0.075) 0%,
+      rgba(255, 240, 224, 0.015) 48%,
+      rgba(12, 8, 6, 0.56) 100%
+    ),
+    rgba(24, 17, 13, 0.54);
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 238, 220, 0.15),
+    inset 0 -1px 0 rgba(200, 125, 75, 0.08);
+}
+
+.liquid-glass-btn:hover:not(:disabled) {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 240, 224, 0.12) 0%,
+      rgba(255, 240, 224, 0.03) 50%,
+      rgba(18, 12, 9, 0.62) 100%
+    ),
+    rgba(36, 25, 18, 0.66);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 242, 226, 0.24),
+    inset 0 -1px 0 rgba(230, 169, 114, 0.14);
+}
+
+.liquid-glass-btn-primary {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 246, 232, 0.34) 0%,
+      rgba(255, 246, 232, 0) 46%
+    ),
+    linear-gradient(
+      180deg,
+      #e6ad78 0%,
+      #cc8350 56%,
+      #b56b3b 100%
+    );
+  color: #120c08;
+  border-color: rgba(255, 232, 206, 0.52);
+  box-shadow:
+    0 8px 22px rgba(200, 125, 75, 0.28),
+    inset 0 1px 0 rgba(255, 250, 242, 0.6),
+    inset 0 -1.5px 2px rgba(90, 42, 16, 0.32);
+}
+
+.liquid-glass-btn-primary:hover:not(:disabled) {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 248, 238, 0.42) 0%,
+      rgba(255, 248, 238, 0) 48%
+    ),
+    linear-gradient(
+      180deg,
+      #edb988 0%,
+      #d68d5a 56%,
+      #be7443 100%
+    );
+  box-shadow:
+    0 10px 26px rgba(230, 169, 114, 0.38),
+    inset 0 1px 0 rgba(255, 252, 246, 0.72);
+}
+
+.liquid-glass-btn-danger {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 236, 232, 0.26) 0%,
+      rgba(255, 236, 232, 0) 48%
+    ),
+    linear-gradient(
+      142deg,
+      rgba(214, 86, 66, 0.92) 0%,
+      rgba(162, 50, 36, 0.92) 100%
+    );
+  color: #faf6ec;
+  border-color: rgba(252, 166, 152, 0.5);
+  box-shadow:
+    0 8px 20px rgba(194, 75, 58, 0.32),
+    inset 0 1px 0 rgba(255, 236, 232, 0.45),
+    inset 0 -1.5px 2px rgba(85, 20, 14, 0.38);
+}
+
+
+/* Brushed Copper-Gold Metallic + Liquid Glass Bezel */
 .copper-brushed {
   background-image:
     linear-gradient(
       135deg,
-      rgba(230, 169, 114, 0.22) 0%,
+      rgba(230, 169, 114, 0.16) 0%,
       rgba(200, 125, 75, 0.08) 45%,
-      rgba(140, 78, 39, 0.18) 100%
+      rgba(140, 78, 39, 0.14) 100%
     ),
     repeating-linear-gradient(
       90deg,
-      rgba(255, 224, 194, 0.04) 0px,
-      rgba(255, 224, 194, 0.04) 1px,
+      rgba(255, 224, 194, 0.03) 0px,
+      rgba(255, 224, 194, 0.03) 1px,
       transparent 1px,
       transparent 3px
     );
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 
 .copper-bezel {
   background-image:
+    linear-gradient(
+      148deg,
+      rgba(255, 240, 224, 0.06) 0%,
+      rgba(255, 240, 224, 0.01) 34%,
+      rgba(12, 8, 6, 0.64) 100%
+    ),
     repeating-linear-gradient(
       0deg,
-      rgba(230, 169, 114, 0.03) 0px,
-      rgba(230, 169, 114, 0.03) 1px,
+      rgba(230, 169, 114, 0.015) 0px,
+      rgba(230, 169, 114, 0.015) 1px,
       transparent 1px,
       transparent 4px
-    ),
-    linear-gradient(180deg, #16100c 0%, #0b0806 55%, #060504 100%);
+    );
+  background-color: rgba(19, 13, 10, 0.64);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 238, 220, 0.14),
+    inset 0 -1px 0 rgba(200, 125, 75, 0.08);
 }
 
 @keyframes vinyl-spin {
@@ -105,7 +296,7 @@ input[type="range"].analog-fader {
 input[type="range"].analog-fader::-webkit-slider-runnable-track {
   height: 10px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #020202 0%, #17100b 100%);
+  background: linear-gradient(180deg, rgba(4, 4, 4, 0.9) 0%, rgba(23, 16, 11, 0.85) 100%);
   border: 1px solid rgba(200, 125, 75, 0.35);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
 }
@@ -133,7 +324,7 @@ input[type="range"].analog-fader::-webkit-slider-thumb {
 input[type="range"].analog-fader::-moz-range-track {
   height: 10px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #020202 0%, #17100b 100%);
+  background: linear-gradient(180deg, rgba(4, 4, 4, 0.9) 0%, rgba(23, 16, 11, 0.85) 100%);
   border: 1px solid rgba(200, 125, 75, 0.35);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
 }

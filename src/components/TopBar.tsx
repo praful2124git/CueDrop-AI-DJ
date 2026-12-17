@@ -38,24 +38,24 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#C87D4B]/22 bg-[#050505]/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-[#C87D4B]/20 bg-[#0B0806]/80 backdrop-blur-xl shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6">
         {/* Zone 1: CueDrop Logo + Wordmark + Icon-only DJ Console / TV Visualizer toggle */}
-        <div className="flex items-center gap-3.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
           <button
             type="button"
             onClick={() => {
               onToggleTvMode(false);
               onSelectTab('console');
             }}
-            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
+            className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group rounded-xl px-1.5 py-1 hover:bg-white/[0.04]"
           >
             <img
               src="/assets/aistudio/image_2f6e878a.png"
               alt="CueDrop logo"
-              className="h-9 w-9 rounded-full object-cover border border-[#C87D4B]/65 shadow-[0_0_12px_rgba(200, 125, 75,0.2)]"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover border border-[#C87D4B]/65 shadow-[0_0_12px_rgba(200,125,75,0.28)]"
             />
-            <span className="font-display text-2xl font-semibold tracking-tight text-[#FAF6EC] group-hover:text-[#E6A972] transition-colors">
+            <span className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#FAF6EC] group-hover:text-[#E6A972] transition-colors">
               CueDrop
             </span>
           </button>
@@ -63,7 +63,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <div
             role="group"
             aria-label="Switch between DJ Console and TV Visualizer"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#C87D4B]/28 bg-[#0B0A08] p-1"
+            className="liquid-glass-tabs inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/28 p-1"
           >
             <button
               type="button"
@@ -71,10 +71,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="DJ Console"
               aria-label="DJ Console"
               aria-pressed={!isTvOpen}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-all cursor-pointer ${
                 !isTvOpen
-                  ? 'bg-[#C87D4B] text-[#050505] shadow-sm'
-                  : 'text-[#B0947E] hover:text-[#FAF6EC]'
+                  ? 'liquid-glass-tab-active font-semibold'
+                  : 'text-[#B0947E] hover:text-[#FAF6EC] hover:bg-white/[0.06]'
               }`}
             >
               <Disc3 className="h-4 w-4" />
@@ -85,10 +85,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="TV Visualizer"
               aria-label="TV Visualizer"
               aria-pressed={isTvOpen}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-all cursor-pointer ${
                 isTvOpen
-                  ? 'bg-[#C87D4B] text-[#050505] shadow-sm'
-                  : 'text-[#B0947E] hover:text-[#FAF6EC]'
+                  ? 'liquid-glass-tab-active font-semibold'
+                  : 'text-[#B0947E] hover:text-[#FAF6EC] hover:bg-white/[0.06]'
               }`}
             >
               <Tv className="h-4 w-4" />
@@ -96,17 +96,17 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        {/* Zone 2: Clean single-line navigation tabs (Desktop view) */}
+        {/* Zone 2: Clean Copper-Underlined Navigation Links (Desktop view) */}
         {viewMode === 'desktop' && (
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
+          <nav className="hidden md:flex items-center gap-6 text-xs font-medium">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`whitespace-nowrap shrink-0 pb-1 border-b-2 transition-colors cursor-pointer ${
+                className={`whitespace-nowrap shrink-0 border-b-2 pb-1.5 pt-1 transition-all cursor-pointer !backdrop-blur-none ${
                   activeTab === item.id
-                    ? 'border-[#C87D4B] text-[#FAF6EC]'
+                    ? 'border-[#E6A972] text-[#FAF6EC] font-semibold'
                     : 'border-transparent text-[#B0947E] hover:text-[#FAF6EC]'
                 }`}
               >
@@ -121,7 +121,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <div
             role="group"
             aria-label="Switch between Desktop and Mobile Mode"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#C87D4B]/25 bg-[#0B0A08] p-1"
+            className="liquid-glass-tabs inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/25 p-1"
           >
             <button
               type="button"
@@ -129,10 +129,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="Desktop View"
               aria-label="Desktop View"
               aria-pressed={viewMode === 'desktop'}
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-all cursor-pointer ${
                 viewMode === 'desktop'
-                  ? 'bg-[#C87D4B] text-[#050505] shadow-sm'
-                  : 'text-[#B0947E] hover:text-[#FAF6EC]'
+                  ? 'liquid-glass-tab-active'
+                  : 'text-[#B0947E] hover:text-[#FAF6EC] hover:bg-white/[0.06]'
               }`}
             >
               <Monitor className="h-3.5 w-3.5" />
@@ -143,10 +143,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="Mobile Mode"
               aria-label="Mobile Mode"
               aria-pressed={viewMode === 'mobile'}
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-all cursor-pointer ${
                 viewMode === 'mobile'
-                  ? 'bg-[#C87D4B] text-[#050505] shadow-sm'
-                  : 'text-[#B0947E] hover:text-[#FAF6EC]'
+                  ? 'liquid-glass-tab-active'
+                  : 'text-[#B0947E] hover:text-[#FAF6EC] hover:bg-white/[0.06]'
               }`}
             >
               <Smartphone className="h-3.5 w-3.5" />
@@ -159,10 +159,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               onSelectTab('profile');
             }}
             aria-label="Open Profile and Saved Playlists"
-            className={`inline-flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`liquid-glass-btn inline-flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'profile'
-                ? 'border-[#C87D4B] bg-[#18140C] text-[#FAF6EC]'
-                : 'border-[#C87D4B]/25 bg-[#0B0A08] text-[#FAF6EC] hover:border-[#C87D4B]/65'
+                ? 'border-[#E6A972]/75 text-[#FAF6EC] shadow-[0_0_20px_rgba(200,125,75,0.22)]'
+                : 'border-[#C87D4B]/28 text-[#FAF6EC] hover:border-[#C87D4B]/65'
             }`}
           >
             <span className="h-7 w-7 overflow-hidden rounded-full border border-[#C87D4B]/75 bg-[#12100C] shrink-0 flex items-center justify-center">
@@ -184,16 +184,18 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Compact navigation strip on small screens in Desktop mode */}
+      {/* Compact underline navigation strip on small screens in Desktop mode */}
       {viewMode === 'desktop' && (
-        <div className="flex md:hidden items-center justify-around border-t border-[#C87D4B]/15 px-2 py-2 text-xs font-medium">
+        <div className="flex md:hidden items-center justify-around gap-2 border-t border-[#C87D4B]/18 px-3 py-2 text-xs font-medium">
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className={`px-2 py-1 whitespace-nowrap ${
-                activeTab === item.id ? 'text-[#E6A972]' : 'text-[#B0947E]'
+              className={`border-b-2 px-2 py-1 whitespace-nowrap transition-all !backdrop-blur-none ${
+                activeTab === item.id
+                  ? 'border-[#E6A972] text-[#FAF6EC] font-semibold'
+                  : 'border-transparent text-[#B0947E] hover:text-[#FAF6EC]'
               }`}
             >
               {item.label}

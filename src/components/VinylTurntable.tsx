@@ -54,68 +54,66 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
   return (
     <section
       aria-label={`Turntable Deck ${deckId}`}
-      className={`copper-bezel relative flex h-full flex-col justify-between rounded-xl border p-5 shadow-[0_20px_50px_rgba(0,0,0,0.8)] transition-colors ${
-        isActiveDeck
-          ? 'border-[#C87D4B]/70'
-          : 'border-[#C87D4B]/24'
+      className={`copper-bezel relative flex h-full flex-col justify-between rounded-2xl border p-5 transition-colors ${
+        isActiveDeck ? 'border-[#E6A972]/55' : 'border-[#C87D4B]/26'
       }`}
     >
-      {/* Deck Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-[#C87D4B]/18 pb-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="font-display text-base font-semibold text-[#FAF6EC]">
-            Deck {deckId}
-          </span>
-          <span className="text-[#B0947E]" aria-hidden="true">
-            ·
-          </span>
-          <span
-            className={`font-mono-tabular text-[11px] font-medium whitespace-nowrap ${
-              isActiveDeck && runtime.isPlaying
-                ? 'text-[#E6A972]'
+        {/* Deck Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-[#C87D4B]/18 pb-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-display text-base font-semibold text-[#FAF6EC]">
+              Deck {deckId}
+            </span>
+            <span className="text-[#B0947E]" aria-hidden="true">
+              ·
+            </span>
+            <span
+              className={`font-mono-tabular text-[11px] font-medium whitespace-nowrap ${
+                isActiveDeck && runtime.isPlaying
+                  ? 'text-[#E6A972]'
+                  : isActiveDeck
+                  ? 'text-[#C87D4B]'
+                  : 'text-[#B0947E]'
+              }`}
+            >
+              {isActiveDeck && runtime.isPlaying
+                ? 'ON AIR'
                 : isActiveDeck
-                ? 'text-[#C87D4B]'
-                : 'text-[#B0947E]'
-            }`}
-          >
-            {isActiveDeck && runtime.isPlaying
-              ? 'ON AIR'
-              : isActiveDeck
-              ? 'STANDBY'
-              : 'CUED'}
-          </span>
-        </div>
+                ? 'STANDBY'
+                : 'CUED'}
+            </span>
+          </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onOpenDeckManager(deckId)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#C87D4B]/30 bg-[#070605] px-2.5 py-1 text-xs font-medium text-[#E6A972] hover:border-[#C87D4B] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <ListMusic className="h-3.5 w-3.5" />
-            <span>Deck List ({deckPlaylistCount})</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenDeckManager(deckId)}
+              className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/32 px-2.5 py-1 text-xs font-medium text-[#E6A972] hover:border-[#E6A972]/65 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <ListMusic className="h-3.5 w-3.5" />
+              <span>Deck List ({deckPlaylistCount})</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setShowVideoMonitor((v) => !v)}
-            title={showVideoMonitor ? 'Show Vinyl Platter' : 'Show Video Monitor'}
-            className="inline-flex items-center gap-1 rounded-md border border-[#C87D4B]/20 bg-[#12100C] px-2.5 py-1 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B]/70 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            {showVideoMonitor ? (
-              <>
-                <EyeOff className="h-3.5 w-3.5 text-[#E6A972]" />
-                <span>Platter</span>
-              </>
-            ) : (
-              <>
-                <Eye className="h-3.5 w-3.5 text-[#B0947E]" />
-                <span>Video</span>
-              </>
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={() => setShowVideoMonitor((v) => !v)}
+              title={showVideoMonitor ? 'Show Vinyl Platter' : 'Show Video Monitor'}
+              className="liquid-glass-btn inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/25 px-2.5 py-1 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972]/65 transition-all cursor-pointer whitespace-nowrap"
+            >
+              {showVideoMonitor ? (
+                <>
+                  <EyeOff className="h-3.5 w-3.5 text-[#E6A972]" />
+                  <span>Platter</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3.5 w-3.5 text-[#B0947E]" />
+                  <span>Video</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
 
       {/* Platter + Persistent YouTube Mount */}
       <div className="relative my-4 flex items-center justify-center min-h-[244px]">
@@ -123,7 +121,7 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
           className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${
             showVideoMonitor
               ? 'z-20 opacity-100 pointer-events-auto'
-              : 'z-0 opacity-0 pointer-events-none'
+              : 'z-0 opacity-[0.01] pointer-events-none'
           }`}
         >
           <div className="w-full max-w-[340px] aspect-video overflow-hidden rounded-lg border border-[#C87D4B]/40 bg-black shadow-xl">
@@ -277,7 +275,7 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
         </div>
 
         {/* Next in Deck's Own Playlist Preview */}
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-[#C87D4B]/16 bg-[#070605] px-3 py-2 text-xs">
+        <div className="liquid-glass-subcard flex items-center justify-between gap-2 rounded-xl border border-[#C87D4B]/20 px-3 py-2 text-xs">
           <span className="text-[#B0947E] shrink-0">Deck {deckId} Next:</span>
           <span className="truncate font-medium text-[#FAF6EC]">
             {nextInDeckPlaylist ? nextInDeckPlaylist.title : 'Empty deck list'}
@@ -290,10 +288,10 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
             type="button"
             disabled={!track}
             onClick={onTogglePlay}
-            className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap ${
+            className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap ${
               runtime.isPlaying
-                ? 'bg-[#C24B3A] text-[#FAF6EC] hover:bg-[#d35644]'
-                : 'bg-[#C87D4B] text-[#050505] hover:bg-[#E6A972]'
+                ? 'liquid-glass-btn-danger'
+                : 'liquid-glass-btn-primary'
             }`}
           >
             {runtime.isPlaying ? (
@@ -314,7 +312,7 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
             disabled={!track}
             onClick={onJumpToHook}
             title="Cue straight to the track's hook start"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#C87D4B]/30 bg-[#12100C] px-3 py-2.5 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
+            className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/30 px-3 py-2.5 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972]/65 transition-all cursor-pointer disabled:opacity-40 whitespace-nowrap"
           >
             <Scissors className="h-3.5 w-3.5 text-[#E6A972]" />
             <span>Cue</span>
@@ -325,7 +323,7 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
               type="button"
               onClick={onMixNext}
               title="Crossfade into the next track now"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#C87D4B]/30 bg-[#12100C] px-3 py-2.5 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] transition-colors cursor-pointer whitespace-nowrap"
+              className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/30 px-3 py-2.5 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972]/65 transition-all cursor-pointer whitespace-nowrap"
             >
               <SkipForward className="h-3.5 w-3.5 text-[#E6A972]" />
               <span>Mix</span>

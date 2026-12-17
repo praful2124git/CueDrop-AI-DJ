@@ -67,6 +67,24 @@ function loadYouTubeIframeApi(): Promise<void> {
   return ytApiPromise;
 }
 
+function computeMixTiming(
+  track: TrackItem,
+  measuredDuration: number,
+  hookOnly: boolean,
+  crossfadeSec: number
+): { startSec: number; targetOut: number; mixStartSec: number } {
+  const dur = measuredDuration > 15 ? measuredDuration : track.durationSec || 210;
+  const safeStart = hookOnly
+    ? Math.max(0, Math.min(track.hookStartSec, Math.max(0, dur - 14)))
+    : 0;
+  const rawOut = hookOnly ? track.hookEndSec : Math.max(15, dur - 2);
+  const clampedOut = Math.min(rawOut, Math.max(safeStart + 8, dur - 1.5));
+  const targetOut = Math.max(safeStart + 8, clampedOut);
+  const fadeLead = Math.min(crossfadeSec, Math.max(2, (targetOut - safeStart) * 0.45));
+  const mixStartSec = Math.max(safeStart + 4, targetOut - fadeLead);
+  return { startSec: safeStart, targetOut, mixStartSec };
+}
+
 interface UseYouTubeDeckEngineParams {
   enabled: boolean;
   initialTrack: TrackItem | null;
@@ -156,9 +174,14 @@ export function useYouTubeDeckEngine({
   const onTrackConsumedRef = useRef(onTrackConsumed);
   onTrackConsumedRef.current = onTrackConsumed;
 
-  const autoTriggeredForTrackRef = useRef<string | null>(null);
+  // Stores the key of the OUTGOING deck+track that already initiated auto-mix so it cannot double-fire,
+  // while NEVER blocking the incoming track from auto-mixing when its own hook finishes.
+  const autoTriggeredKeyRef = useRef<string | null>(null);
   const initialBootstrappedRef = useRef<boolean>(false);
   const manualCuedRef = useRef<Record<DeckId, boolean>>({ A: false, B: false });
+  const shouldPlayOnLoadRef = useRef<Record<DeckId, boolean>>({ A: false, B: false });
+  const expectedStartSecRef = useRef<Record<DeckId, number | null>>({ A: null, B: null });
+  const recentlyConsumedIdsRef = useRef<Set<string>>(new Set());
 
   const applyVolumesFromCrossfader = useCallback(
     (xf: number, master: number) => {
@@ -204,6 +227,8 @@ export function useYouTubeDeckEngine({
       const startSec = hookOnlyRef.current ? track.hookStartSec : 0;
 
       manualCuedRef.current[deckId] = isManual && !autoPlay;
+      shouldPlayOnLoadRef.current[deckId] = autoPlay;
+      expectedStartSecRef.current[deckId] = autoPlay && hookOnlyRef.current ? startSec : null;
 
       setDeck((prev) => ({
         ...prev,
@@ -239,38 +264,66 @@ export function useYouTubeDeckEngine({
         targetDeck === 'A' ? playerARef.current : playerBRef.current;
       const outgoingPlayer =
         currentActive === 'A' ? playerARef.current : playerBRef.current;
+      const outgoingState = currentActive === 'A' ? deckARef.current : deckBRef.current;
       const incomingState = targetDeck === 'A' ? deckARef.current : deckBRef.current;
       const setIncoming = targetDeck === 'A' ? setDeckA : setDeckB;
       const setOutgoing = currentActive === 'A' ? setDeckA : setDeckB;
 
       const hasManualCue = manualCuedRef.current[targetDeck] && Boolean(incomingState.track);
-      const resolverNext = getNextForDeckRef.current?.(targetDeck);
-      let nextTrack =
-        overrideNextTrack ??
-        (hasManualCue ? incomingState.track : null) ??
-        resolverNext ??
-        incomingState.track ??
+      const resolverNext = getNextForDeckRef.current?.(
+        targetDeck,
+        outgoingState.track?.id
+      );
+      const safeResolverNext =
+        resolverNext && !recentlyConsumedIdsRef.current.has(resolverNext.id)
+          ? resolverNext
+          : null;
+      const queueCandidate =
+        queueRef.current.find(
+          (q) =>
+            q.id !== outgoingState.track?.id &&
+            !recentlyConsumedIdsRef.current.has(q.id)
+        ) ??
+        queueRef.current.find((q) => q.id !== outgoingState.track?.id) ??
         queueRef.current[0] ??
         null;
+
+      const nextTrack =
+        overrideNextTrack ??
+        (hasManualCue ? incomingState.track : null) ??
+        safeResolverNext ??
+        queueCandidate ??
+        incomingState.track ??
+        null;
+
       manualCuedRef.current[targetDeck] = false;
-      let trackConsumedId = consumedId;
 
       if (!nextTrack) {
         onToast('No track queued for the opposite deck — add tracks to continue.');
         return;
       }
 
-      if (!trackConsumedId && queueRef.current[0]?.id === nextTrack.id) {
+      let trackConsumedId = consumedId;
+      if (!trackConsumedId && queueRef.current.some((q) => q.id === nextTrack.id)) {
         trackConsumedId = nextTrack.id;
+      }
+      if (trackConsumedId) {
+        recentlyConsumedIdsRef.current.add(trackConsumedId);
       }
       onTrackConsumedRef.current?.(targetDeck, nextTrack);
 
       const startSec = hookOnlyRef.current ? nextTrack.hookStartSec : 0;
       isCrossfadingRef.current = true;
       setIsCrossfading(true);
-      autoTriggeredForTrackRef.current = nextTrack.id;
 
-      // Load & start incoming player silently
+      // Mark ONLY the outgoing track as having triggered its crossfade,
+      // and clear when the incoming deck takes over.
+      autoTriggeredKeyRef.current = outgoingState.track
+        ? `${currentActive}:${outgoingState.track.id}`
+        : null;
+      shouldPlayOnLoadRef.current[targetDeck] = true;
+      expectedStartSecRef.current[targetDeck] = hookOnlyRef.current ? startSec : null;
+
       setIncoming((prev) => ({
         ...prev,
         track: nextTrack,
@@ -281,14 +334,38 @@ export function useYouTubeDeckEngine({
 
       try {
         incomingPlayer?.setVolume(0);
-        incomingPlayer?.loadVideoById({
-          videoId: nextTrack.youtubeId,
-          startSeconds: startSec,
-        });
-        incomingPlayer?.playVideo();
+        const alreadyLoadedSameVideo =
+          incomingState.track?.youtubeId === nextTrack.youtubeId;
+        const playerState = incomingPlayer?.getPlayerState?.();
+        const isPausedSameVideo = alreadyLoadedSameVideo && playerState === 2;
+
+        if (isPausedSameVideo && incomingPlayer) {
+          const curTime = incomingPlayer.getCurrentTime?.() ?? 0;
+          if (Math.abs(curTime - startSec) > 2) {
+            incomingPlayer.seekTo(startSec, true);
+          }
+          incomingPlayer.playVideo();
+        } else {
+          incomingPlayer?.loadVideoById({
+            videoId: nextTrack.youtubeId,
+            startSeconds: startSec,
+          });
+        }
       } catch {
         // Ignore if initializing
       }
+
+      setTimeout(() => {
+        if (!isCrossfadingRef.current) return;
+        try {
+          const st = incomingPlayer?.getPlayerState?.();
+          if (st !== 1 && st !== 3) {
+            incomingPlayer?.playVideo();
+          }
+        } catch {
+          // Ignore
+        }
+      }, 1100);
 
       const fromXf = crossfaderRef.current;
       const toXf = targetDeck === 'B' ? 100 : 0;
@@ -306,10 +383,62 @@ export function useYouTubeDeckEngine({
         trackConsumedId
       );
 
-      const step = (now: number) => {
-        const elapsed = now - startTime;
+      const finishTransition = () => {
+        isCrossfadingRef.current = false;
+        setIsCrossfading(false);
+        activeDeckRef.current = targetDeck;
+        setActiveDeck(targetDeck);
+        // Reset trigger lock so the new active deck can auto-mix when its hook ends
+        autoTriggeredKeyRef.current = null;
+
+        try {
+          outgoingPlayer?.pauseVideo();
+        } catch {
+          // Ignore
+        }
+        setOutgoing((prev) => ({ ...prev, isPlaying: false }));
+
+        try {
+          const inState = incomingPlayer?.getPlayerState?.();
+          if (inState !== 1 && inState !== 3) {
+            incomingPlayer?.playVideo();
+          }
+        } catch {
+          // Ignore
+        }
+
+        onSyncPlayback({
+          activeDeck: targetDeck,
+          track: nextTrack,
+          isPlaying: true,
+          currentTimeSec: startSec,
+          crossfading: false,
+        });
+
+        // Pre-cue the following track onto the now-free outgoing deck
+        const resolverAfter = getNextForDeckRef.current?.(currentActive, nextTrack.id);
+        const upcomingAfter =
+          (resolverAfter &&
+          resolverAfter.id !== trackConsumedId &&
+          !recentlyConsumedIdsRef.current.has(resolverAfter.id)
+            ? resolverAfter
+            : null) ??
+          queueRef.current.find(
+            (q) =>
+              q.id !== nextTrack.id &&
+              q.id !== trackConsumedId &&
+              !recentlyConsumedIdsRef.current.has(q.id)
+          );
+        if (upcomingAfter) {
+          setTimeout(() => {
+            cueDeck(currentActive, upcomingAfter, false);
+          }, 350);
+        }
+      };
+
+      const step = () => {
+        const elapsed = performance.now() - startTime;
         const progress = Math.min(1, elapsed / durationMs);
-        // Smooth ease-in-out
         const eased =
           progress < 0.5
             ? 2 * progress * progress
@@ -320,39 +449,18 @@ export function useYouTubeDeckEngine({
         if (progress < 1) {
           crossfadeAnimRef.current = requestAnimationFrame(step);
         } else {
-          isCrossfadingRef.current = false;
-          setIsCrossfading(false);
-          activeDeckRef.current = targetDeck;
-          setActiveDeck(targetDeck);
-
-          try {
-            outgoingPlayer?.pauseVideo();
-          } catch {
-            // Ignore
-          }
-          setOutgoing((prev) => ({ ...prev, isPlaying: false }));
-
-          onSyncPlayback({
-            activeDeck: targetDeck,
-            track: nextTrack,
-            isPlaying: true,
-            currentTimeSec: startSec,
-            crossfading: false,
-          });
-
-          // Pre-cue the following track on the now-free outgoing deck
-          const upcomingAfter =
-            getNextForDeckRef.current?.(currentActive, nextTrack!.id) ??
-            queueRef.current.find(
-              (q) => q.id !== nextTrack!.id && q.id !== trackConsumedId
-            );
-          if (upcomingAfter) {
-            setTimeout(() => {
-              cueDeck(currentActive, upcomingAfter, false);
-            }, 350);
-          }
+          finishTransition();
         }
       };
+
+      // Safety timer fallback in case browser tab is backgrounded and throttles requestAnimationFrame
+      setTimeout(() => {
+        if (isCrossfadingRef.current && activeDeckRef.current === currentActive) {
+          if (crossfadeAnimRef.current) cancelAnimationFrame(crossfadeAnimRef.current);
+          handleSetCrossfader(toXf);
+          finishTransition();
+        }
+      }, durationMs + 400);
 
       if (crossfadeAnimRef.current) cancelAnimationFrame(crossfadeAnimRef.current);
       crossfadeAnimRef.current = requestAnimationFrame(step);
@@ -394,23 +502,87 @@ export function useYouTubeDeckEngine({
                 : deckBRef.current.track;
               if (existingTrack) {
                 const player = isA ? playerARef.current : playerBRef.current;
-                player?.cueVideoById({
-                  videoId: existingTrack.youtubeId,
-                  startSeconds: hookOnlyRef.current
-                    ? existingTrack.hookStartSec
-                    : 0,
-                });
+                const startSeconds = hookOnlyRef.current
+                  ? existingTrack.hookStartSec
+                  : 0;
+                if (shouldPlayOnLoadRef.current[deckId]) {
+                  player?.loadVideoById({
+                    videoId: existingTrack.youtubeId,
+                    startSeconds,
+                  });
+                  player?.playVideo();
+                } else {
+                  player?.cueVideoById({
+                    videoId: existingTrack.youtubeId,
+                    startSeconds,
+                  });
+                }
               }
             },
             onStateChange: (event: { data: number }) => {
               const state = event.data;
               const YTState = window.YT?.PlayerState;
               if (!YTState) return;
+
+              if (state === YTState.CUED && shouldPlayOnLoadRef.current[deckId]) {
+                const player = isA ? playerARef.current : playerBRef.current;
+                try {
+                  player?.playVideo();
+                } catch {
+                  // Ignore
+                }
+                return;
+              }
+
               if (state === YTState.PLAYING) {
+                shouldPlayOnLoadRef.current[deckId] = false;
+                const player = isA ? playerARef.current : playerBRef.current;
+                const expectedStart = expectedStartSecRef.current[deckId];
+                expectedStartSecRef.current[deckId] = null;
+                if (
+                  expectedStart !== null &&
+                  expectedStart > 4 &&
+                  hookOnlyRef.current &&
+                  player
+                ) {
+                  try {
+                    const nowSec = player.getCurrentTime?.() ?? 0;
+                    if (nowSec < expectedStart - 3) {
+                      player.seekTo(expectedStart, true);
+                    }
+                  } catch {
+                    // Ignore
+                  }
+                }
                 setDeck((prev) => ({ ...prev, isPlaying: true, errorMsg: null }));
+
+                // If user started playback directly on this deck while the other deck isn't playing,
+                // promote this deck as activeDeck so auto-mix monitors the playing deck.
+                const otherPlaying = isA
+                  ? deckBRef.current.isPlaying
+                  : deckARef.current.isPlaying;
+                if (
+                  !isCrossfadingRef.current &&
+                  activeDeckRef.current !== deckId &&
+                  !otherPlaying
+                ) {
+                  activeDeckRef.current = deckId;
+                  setActiveDeck(deckId);
+                  handleSetCrossfader(deckId === 'A' ? 0 : 100);
+                }
               } else if (state === YTState.PAUSED) {
-                setDeck((prev) => ({ ...prev, isPlaying: false }));
+                if (shouldPlayOnLoadRef.current[deckId]) {
+                  const player = isA ? playerARef.current : playerBRef.current;
+                  try {
+                    player?.playVideo();
+                  } catch {
+                    // Ignore
+                  }
+                } else {
+                  setDeck((prev) => ({ ...prev, isPlaying: false }));
+                }
               } else if (state === YTState.ENDED) {
+                shouldPlayOnLoadRef.current[deckId] = false;
                 setDeck((prev) => ({ ...prev, isPlaying: false }));
                 if (
                   activeDeckRef.current === deckId &&
@@ -422,6 +594,7 @@ export function useYouTubeDeckEngine({
               }
             },
             onError: (event: { data: number }) => {
+              shouldPlayOnLoadRef.current[deckId] = false;
               const msg =
                 event.data === 101 || event.data === 150
                   ? 'Embed restricted by label — auto-skipping to next track'
@@ -451,7 +624,7 @@ export function useYouTubeDeckEngine({
     return () => {
       cancelled = true;
     };
-  }, [applyVolumesFromCrossfader, enabled, onToast, startCrossfade]);
+  }, [applyVolumesFromCrossfader, enabled, handleSetCrossfader, onToast, startCrossfade]);
 
   // Bootstrap Deck A & Deck B tracks from initial room state once
   useEffect(() => {
@@ -459,19 +632,36 @@ export function useYouTubeDeckEngine({
     if (initialTrack) {
       initialBootstrappedRef.current = true;
       cueDeck('A', initialTrack, false);
-      if (queue[0]) {
-        cueDeck('B', queue[0], false);
+      const nextForB =
+        getNextForDeckRef.current?.('B', initialTrack.id) ?? queue[0] ?? null;
+      if (nextForB) {
+        cueDeck('B', nextForB, false);
       }
     }
   }, [cueDeck, enabled, initialTrack, queue]);
 
   // Keep standby deck pre-cued with top queued or deck-playlist track when idle
   useEffect(() => {
+    for (const id of Array.from(recentlyConsumedIdsRef.current)) {
+      if (!queue.some((q) => q.id === id)) {
+        recentlyConsumedIdsRef.current.delete(id);
+      }
+    }
     if (!enabled || isCrossfadingRef.current) return;
     const standby: DeckId = activeDeck === 'A' ? 'B' : 'A';
     const standbyState = standby === 'A' ? deckARef.current : deckBRef.current;
+    const liveTrackId =
+      activeDeck === 'A' ? deckARef.current.track?.id : deckBRef.current.track?.id;
     if (manualCuedRef.current[standby] && standbyState.track) return;
-    const nextCandidate = getNextForDeckRef.current?.(standby) ?? queue[0] ?? null;
+    const resolverNext = getNextForDeckRef.current?.(standby, liveTrackId);
+    const nextCandidate =
+      (resolverNext && !recentlyConsumedIdsRef.current.has(resolverNext.id)
+        ? resolverNext
+        : null) ??
+      queue.find(
+        (q) => q.id !== liveTrackId && !recentlyConsumedIdsRef.current.has(q.id)
+      ) ??
+      null;
     if (
       nextCandidate &&
       !standbyState.isPlaying &&
@@ -481,19 +671,25 @@ export function useYouTubeDeckEngine({
     }
   }, [activeDeck, cueDeck, enabled, queue]);
 
-  // 200ms Hook Monitor & Time Sync Loop
+  // 250ms Hook Monitor & Auto-Mix Loop
   useEffect(() => {
     if (!enabled) return;
     const timer = setInterval(() => {
       const pA = playerARef.current;
       const pB = playerBRef.current;
 
-      if (pA && deckARef.current.isPlaying) {
+      const aIsActuallyPlaying =
+        deckARef.current.isPlaying || pA?.getPlayerState?.() === 1;
+      const bIsActuallyPlaying =
+        deckBRef.current.isPlaying || pB?.getPlayerState?.() === 1;
+
+      if (pA && aIsActuallyPlaying) {
         try {
           const cur = pA.getCurrentTime() || 0;
           const dur = pA.getDuration() || deckARef.current.duration;
           setDeckA((prev) => ({
             ...prev,
+            isPlaying: true,
             currentTime: cur,
             duration: dur > 0 ? dur : prev.duration,
           }));
@@ -502,17 +698,33 @@ export function useYouTubeDeckEngine({
         }
       }
 
-      if (pB && deckBRef.current.isPlaying) {
+      if (pB && bIsActuallyPlaying) {
         try {
           const cur = pB.getCurrentTime() || 0;
           const dur = pB.getDuration() || deckBRef.current.duration;
           setDeckB((prev) => ({
             ...prev,
+            isPlaying: true,
             currentTime: cur,
             duration: dur > 0 ? dur : prev.duration,
           }));
         } catch {
           // Ignore
+        }
+      }
+
+      // If only one deck is playing and not crossfading, ensure activeDeck matches it
+      if (!isCrossfadingRef.current) {
+        if (aIsActuallyPlaying && !bIsActuallyPlaying && activeDeckRef.current !== 'A') {
+          activeDeckRef.current = 'A';
+          setActiveDeck('A');
+        } else if (
+          bIsActuallyPlaying &&
+          !aIsActuallyPlaying &&
+          activeDeckRef.current !== 'B'
+        ) {
+          activeDeckRef.current = 'B';
+          setActiveDeck('B');
         }
       }
 
@@ -520,9 +732,11 @@ export function useYouTubeDeckEngine({
       const activeRuntime =
         currentActive === 'A' ? deckARef.current : deckBRef.current;
       const activePlayer = currentActive === 'A' ? pA : pB;
+      const activePlayingNow =
+        currentActive === 'A' ? aIsActuallyPlaying : bIsActuallyPlaying;
 
       if (
-        activeRuntime.isPlaying &&
+        activePlayingNow &&
         activeRuntime.track &&
         activePlayer &&
         autoDjRef.current &&
@@ -531,19 +745,16 @@ export function useYouTubeDeckEngine({
         try {
           const cur = activePlayer.getCurrentTime() || 0;
           const dur = activePlayer.getDuration() || activeRuntime.track.durationSec;
-          const targetOut = hookOnlyRef.current
-            ? Math.min(activeRuntime.track.hookEndSec, dur > 15 ? dur - 1 : activeRuntime.track.hookEndSec)
-            : Math.max(15, dur - 1);
-
-          const mixStartSec = Math.max(
-            (hookOnlyRef.current ? activeRuntime.track.hookStartSec : 0) + 4,
-            targetOut - crossfadeSecRef.current
+          const { mixStartSec } = computeMixTiming(
+            activeRuntime.track,
+            dur,
+            hookOnlyRef.current,
+            crossfadeSecRef.current
           );
+          const triggerKey = `${currentActive}:${activeRuntime.track.id}`;
 
-          if (
-            cur >= mixStartSec &&
-            autoTriggeredForTrackRef.current !== activeRuntime.track.id
-          ) {
+          if (cur >= mixStartSec && autoTriggeredKeyRef.current !== triggerKey) {
+            autoTriggeredKeyRef.current = triggerKey;
             startCrossfade();
           }
         } catch {
@@ -555,7 +766,7 @@ export function useYouTubeDeckEngine({
     return () => clearInterval(timer);
   }, [enabled, startCrossfade]);
 
-  // Periodic room state sync while playing (every 2s so guest phones & TV show accurate progress)
+  // Periodic room state sync while playing
   useEffect(() => {
     if (!enabled) return;
     const syncTimer = setInterval(() => {
@@ -578,11 +789,13 @@ export function useYouTubeDeckEngine({
     (deckId: DeckId) => {
       const player = deckId === 'A' ? playerARef.current : playerBRef.current;
       const runtime = deckId === 'A' ? deckARef.current : deckBRef.current;
+      const otherRuntime = deckId === 'A' ? deckBRef.current : deckARef.current;
       const setDeck = deckId === 'A' ? setDeckA : setDeckB;
 
       if (!runtime.track || !player) return;
 
       if (runtime.isPlaying) {
+        shouldPlayOnLoadRef.current[deckId] = false;
         player.pauseVideo();
         setDeck((prev) => ({ ...prev, isPlaying: false }));
         if (deckId === activeDeckRef.current) {
@@ -594,8 +807,15 @@ export function useYouTubeDeckEngine({
           });
         }
       } else {
-        // Ensure active deck is audible
-        if (deckId === 'A' && crossfaderRef.current > 85) {
+        autoTriggeredKeyRef.current = null;
+        shouldPlayOnLoadRef.current[deckId] = true;
+
+        // If starting solo or crossfader favors the other deck, bring this deck live
+        if (!otherRuntime.isPlaying) {
+          activeDeckRef.current = deckId;
+          setActiveDeck(deckId);
+          handleSetCrossfader(deckId === 'A' ? 0 : 100);
+        } else if (deckId === 'A' && crossfaderRef.current > 85) {
           handleSetCrossfader(0);
           activeDeckRef.current = 'A';
           setActiveDeck('A');
@@ -605,13 +825,19 @@ export function useYouTubeDeckEngine({
           setActiveDeck('B');
         }
 
-        const startSec = hookOnlyRef.current ? runtime.track.hookStartSec : 0;
+        const { startSec, targetOut } = computeMixTiming(
+          runtime.track,
+          runtime.duration || runtime.track.durationSec,
+          hookOnlyRef.current,
+          crossfadeSecRef.current
+        );
+
         if (
           hookOnlyRef.current &&
-          (runtime.currentTime < runtime.track.hookStartSec - 2 ||
-            runtime.currentTime >= runtime.track.hookEndSec - 2)
+          (runtime.currentTime < startSec - 2 || runtime.currentTime >= targetOut - 2)
         ) {
           player.seekTo(startSec, true);
+          setDeck((prev) => ({ ...prev, currentTime: startSec }));
         }
         applyVolumesFromCrossfader(
           crossfaderRef.current,
@@ -638,20 +864,22 @@ export function useYouTubeDeckEngine({
     setDeck((prev) => ({ ...prev, currentTime: seconds }));
   }, []);
 
-  const jumpToHook = useCallback((deckId: DeckId) => {
-    const runtime = deckId === 'A' ? deckARef.current : deckBRef.current;
-    if (!runtime.track) return;
-    seekDeck(deckId, runtime.track.hookStartSec);
-  }, [seekDeck]);
+  const jumpToHook = useCallback(
+    (deckId: DeckId) => {
+      const runtime = deckId === 'A' ? deckARef.current : deckBRef.current;
+      if (!runtime.track) return;
+      seekDeck(deckId, runtime.track.hookStartSec);
+    },
+    [seekDeck]
+  );
 
   const loadAndPlayImmediately = useCallback(
     (track: TrackItem, consumedId?: string) => {
       const activeRuntime =
         activeDeckRef.current === 'A' ? deckARef.current : deckBRef.current;
       if (!activeRuntime.isPlaying) {
-        // Load straight onto active deck and play
         const target = activeDeckRef.current;
-        autoTriggeredForTrackRef.current = null;
+        autoTriggeredKeyRef.current = null;
         cueDeck(target, track, true);
         applyVolumesFromCrossfader(
           target === 'A' ? 0 : 100,
@@ -682,13 +910,18 @@ export function useYouTubeDeckEngine({
   );
 
   const activeRuntime = activeDeck === 'A' ? deckA : deckB;
-  const activeTargetOut = activeRuntime.track
-    ? hookOnlyMode
-      ? activeRuntime.track.hookEndSec
-      : Math.max(15, (activeRuntime.duration || activeRuntime.track.durationSec) - 1)
-    : 0;
   const secondsUntilMix = activeRuntime.track
-    ? Math.max(0, Math.round(activeTargetOut - activeRuntime.currentTime))
+    ? Math.max(
+        0,
+        Math.round(
+          computeMixTiming(
+            activeRuntime.track,
+            activeRuntime.duration || activeRuntime.track.durationSec,
+            hookOnlyMode,
+            crossfadeSec
+          ).mixStartSec - activeRuntime.currentTime
+        )
+      )
     : 0;
 
   return {

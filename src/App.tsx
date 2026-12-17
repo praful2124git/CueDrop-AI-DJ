@@ -53,6 +53,13 @@ function loadStoredDeckList(key: string, fallbackCrateIndex: number): TrackItem[
   }));
 }
 
+const MOBILE_BREAKPOINT_PX = 768;
+
+function getViewportViewMode(): ConsoleViewMode {
+  if (typeof window === 'undefined') return 'desktop';
+  return window.innerWidth < MOBILE_BREAKPOINT_PX ? 'mobile' : 'desktop';
+}
+
 export default function App() {
   const isGuestUrlMode = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -62,7 +69,32 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>(
     isGuestUrlMode ? 'guest-preview' : 'console'
   );
-  const [viewMode, setViewMode] = useState<ConsoleViewMode>('desktop');
+  const [viewMode, setViewMode] = useState<ConsoleViewMode>(() =>
+    getViewportViewMode()
+  );
+  const lastAutoModeRef = useRef<ConsoleViewMode>(getViewportViewMode());
+
+  useEffect(() => {
+    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT_PX - 1}px)`);
+    const handleViewportChange = () => {
+      const detected: ConsoleViewMode = mql.matches ? 'mobile' : 'desktop';
+      if (detected !== lastAutoModeRef.current) {
+        lastAutoModeRef.current = detected;
+        setViewMode(detected);
+        if (detected === 'mobile') {
+          setActiveTab((prev) => (prev === 'profile' ? 'profile' : 'console'));
+        }
+      }
+    };
+    handleViewportChange();
+    mql.addEventListener('change', handleViewportChange);
+    window.addEventListener('resize', handleViewportChange);
+    return () => {
+      mql.removeEventListener('change', handleViewportChange);
+      window.removeEventListener('resize', handleViewportChange);
+    };
+  }, []);
+
   const [focusedDeckManager, setFocusedDeckManager] = useState<'both' | DeckId>('both');
   const [tvOpen, setTvOpen] = useState(false);
   const [addHookOpen, setAddHookOpen] = useState(false);
@@ -162,8 +194,8 @@ export default function App() {
           list.length;
         const candidate = list[idx];
         if (candidate && candidate.id !== excludeTrackId) return candidate;
-        const alt = list[(idx + 1) % list.length];
-        if (alt && alt.id !== excludeTrackId) return alt;
+        const alt = list.find((t) => t.id !== excludeTrackId);
+        if (alt) return alt;
         return candidate ?? null;
       }
 
@@ -174,15 +206,16 @@ export default function App() {
   );
 
   const handleTrackConsumed = useCallback(
-    (targetDeck: DeckId) => {
-      if (autoDjSource !== 'deck-playlists') return;
+    (targetDeck: DeckId, track: TrackItem) => {
+      const cameFromQueue = (room?.queue ?? []).some((q) => q.id === track.id);
+      if (cameFromQueue) return;
       if (targetDeck === 'A' && deckAPlaylist.length > 0) {
         deckAIndexRef.current = (deckAIndexRef.current + 1) % deckAPlaylist.length;
       } else if (targetDeck === 'B' && deckBPlaylist.length > 0) {
         deckBIndexRef.current = (deckBIndexRef.current + 1) % deckBPlaylist.length;
       }
     },
-    [autoDjSource, deckAPlaylist.length, deckBPlaylist.length]
+    [deckAPlaylist.length, deckBPlaylist.length, room?.queue]
   );
 
   const engineEnabled = Boolean(room && !isGuestUrlMode);
@@ -386,8 +419,8 @@ export default function App() {
 
   if (isLoading || !room) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#050505] text-[#FAF6EC]">
-        <div className="flex flex-col items-center space-y-3 text-center">
+      <div className="flex min-h-screen items-center justify-center text-[#FAF6EC]">
+        <div className="liquid-glass-card flex flex-col items-center space-y-3 rounded-2xl border border-[#C87D4B]/32 px-10 py-8 text-center">
           <img
             src="/assets/aistudio/image_2f6e878a.png"
             alt="CueDrop logo"
@@ -403,7 +436,7 @@ export default function App() {
   // Dedicated Guest Phone Experience when opened with ?mode=guest
   if (isGuestUrlMode) {
     return (
-      <div className="min-h-screen bg-[#050505] px-4 py-6 text-[#FAF6EC]">
+      <div className="min-h-screen px-4 py-6 text-[#FAF6EC]">
         <header className="mx-auto mb-6 flex max-w-2xl items-center justify-between border-b border-[#C87D4B]/20 pb-4">
           <div className="flex items-center gap-2.5">
             <img
@@ -415,7 +448,7 @@ export default function App() {
               CueDrop
             </span>
           </div>
-          <span className="font-mono-tabular text-xs text-[#E6A972]">
+          <span className="liquid-glass-subcard rounded-xl border border-[#C87D4B]/30 px-3 py-1 font-mono-tabular text-xs text-[#E6A972]">
             Guest Pass · {room.code}
           </span>
         </header>
@@ -434,7 +467,7 @@ export default function App() {
         />
 
         {(toast || errorMsg) && (
-          <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[#C87D4B]/60 bg-[#0B0A08] px-4 py-2.5 text-xs font-medium text-[#FAF6EC] shadow-xl">
+          <div className="liquid-glass-card fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#C87D4B]/60 px-4 py-2.5 text-xs font-medium text-[#FAF6EC]">
             {errorMsg || toast}
           </div>
         )}
@@ -458,7 +491,7 @@ export default function App() {
   const showDesktopConsole = viewMode === 'desktop' && activeTab === 'console';
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#050505] text-[#FAF6EC]">
+    <div className="flex min-h-screen flex-col text-[#FAF6EC]">
       <TopBar
         activeTab={activeTab}
         isTvOpen={tvOpen}
@@ -483,7 +516,7 @@ export default function App() {
           className={
             showDesktopConsole
               ? 'space-y-6'
-              : 'pointer-events-none fixed bottom-0 right-0 -z-10 h-[280px] w-[960px] overflow-hidden opacity-0'
+              : 'pointer-events-none fixed bottom-0 right-0 z-0 h-[280px] w-[960px] overflow-hidden opacity-[0.01]'
           }
         >
           {/* Hero Mixer Stage: Deck A — Analog Mixer Bridge — Deck B */}
@@ -767,8 +800,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Black & Gold Editorial Footer */}
-      <footer className="mt-10 border-t border-[#C87D4B]/18 bg-[#050505]">
+      {/* Quiet Black & Gold Editorial Liquid Glass Footer */}
+      <footer className="mt-10 border-t border-[#C87D4B]/20 bg-[#070605]/55 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 py-5 text-xs text-[#B0947E]">
           <div className="flex items-center gap-2.5">
             <img
@@ -848,7 +881,7 @@ export default function App() {
       {(toast || errorMsg) && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 rounded-lg border border-[#C87D4B]/60 bg-[#0B0A08] px-4 py-2.5 text-xs font-medium text-[#FAF6EC] shadow-2xl"
+          className="liquid-glass-card fixed bottom-5 right-5 z-50 rounded-xl border border-[#C87D4B]/60 px-4 py-2.5 text-xs font-medium text-[#FAF6EC]"
         >
           {errorMsg || toast}
         </div>

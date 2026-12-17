@@ -397,9 +397,9 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Add Custom YouTube Hook & Create Crate"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
     >
-      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-xl border border-[#C87D4B]/35 bg-[#0B0A08] p-6 shadow-2xl">
+      <div className="liquid-glass-card w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#C87D4B]/38 p-6">
         <div className="flex items-start justify-between gap-4 border-b border-[#C87D4B]/18 pb-4">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#FAF6EC]">
@@ -413,7 +413,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg border border-[#C87D4B]/25 bg-[#12100C] p-2 text-[#B0947E] hover:text-[#FAF6EC] cursor-pointer"
+            className="liquid-glass-btn rounded-xl border border-[#C87D4B]/28 p-2 text-[#B0947E] hover:text-[#FAF6EC] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -432,7 +432,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                 value={urlOrSearch}
                 onChange={(e) => handleInputChange(e.target.value)}
                 placeholder="Search song title or paste https://youtube.com/watch?v=..."
-                className="w-full rounded-lg border border-[#C87D4B]/25 bg-[#050505] pl-9 pr-9 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#C87D4B] focus:outline-none"
+                className="liquid-glass-subcard w-full rounded-xl border border-[#C87D4B]/28 pl-9 pr-9 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#E6A972] focus:outline-none"
               />
               {(isSearching || isLookingUp) && (
                 <Loader2 className="absolute right-3 h-4 w-4 animate-spin text-[#E6A972]" />
@@ -440,19 +440,19 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
             </div>
 
             {suggestions.length > 0 && (
-              <div className="mt-2 max-h-56 overflow-y-auto divide-y divide-[rgba(200,125,75,0.12)] rounded-lg border border-[#C87D4B]/30 bg-[#050505]">
+              <div className="liquid-glass-subcard mt-2 max-h-56 overflow-y-auto divide-y divide-[rgba(200,125,75,0.12)] rounded-xl border border-[#C87D4B]/32">
                 {suggestions.map((item) => (
                   <button
                     key={item.youtubeId}
                     type="button"
                     onClick={() => handleSelectSuggestion(item)}
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-[#16130D] transition-colors cursor-pointer"
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-white/[0.06] transition-colors cursor-pointer"
                   >
                     <img
                       src={item.thumbnailUrl}
                       alt={item.title}
                       referrerPolicy="no-referrer"
-                      className="h-9 w-12 rounded object-cover border border-[#C87D4B]/20 shrink-0"
+                      className="h-9 w-12 rounded-lg object-cover border border-[#C87D4B]/22 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-[#FAF6EC] leading-snug break-words">
@@ -477,11 +477,11 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
 
           {youtubeId && (
             <>
-              <div className="overflow-hidden rounded-lg border border-[#C87D4B]/25 bg-black aspect-video">
+              <div className="overflow-hidden rounded-xl border border-[#C87D4B]/28 bg-black aspect-video">
                 <div id="yt-hook-preview" className="h-full w-full" />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#C87D4B]/20 bg-[#050505] p-3">
+              <div className="liquid-glass-subcard flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C87D4B]/24 p-3">
                 <div className="space-y-0.5">
                   <div className="font-mono-tabular text-xs text-[#B0947E]">
                     Preview Position:{' '}
@@ -506,7 +506,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                         setHookEndSec(nextStart + 44);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#C87D4B]/25 bg-[#12100C] px-3 py-1.5 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] cursor-pointer"
+                    className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/28 px-3 py-1.5 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
                   >
                     <Scissors className="h-3.5 w-3.5 text-[#E6A972]" />
                     <span>Set Start ({formatSeconds(previewTime)})</span>
@@ -516,14 +516,14 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                     onClick={() =>
                       setHookEndSec(Math.max(hookStartSec + 10, previewTime))
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#C87D4B]/25 bg-[#12100C] px-3 py-1.5 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] cursor-pointer"
+                    className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/28 px-3 py-1.5 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
                   >
                     <span>Set End ({formatSeconds(previewTime)})</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleTestHook}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#C87D4B] px-3 py-1.5 text-xs font-semibold text-[#050505] hover:bg-[#E6A972] cursor-pointer"
+                    className="liquid-glass-btn-primary inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5" />
                     <span>Test Hook</span>
@@ -540,7 +540,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full rounded-lg border border-[#C87D4B]/25 bg-[#050505] px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#C87D4B] focus:outline-none"
+                    className="liquid-glass-subcard w-full rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#E6A972] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -551,7 +551,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                     type="text"
                     value={artist}
                     onChange={(e) => setArtist(e.target.value)}
-                    className="w-full rounded-lg border border-[#C87D4B]/25 bg-[#050505] px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#C87D4B] focus:outline-none"
+                    className="liquid-glass-subcard w-full rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#E6A972] focus:outline-none"
                   />
                 </div>
               </div>
@@ -566,7 +566,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                     min={0}
                     value={hookStartSec}
                     onChange={(e) => setHookStartSec(Math.max(0, Number(e.target.value)))}
-                    className="font-mono-tabular w-full rounded-lg border border-[#C87D4B]/25 bg-[#050505] px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#C87D4B] focus:outline-none"
+                    className="liquid-glass-subcard font-mono-tabular w-full rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#E6A972] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -580,7 +580,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                     onChange={(e) =>
                       setHookEndSec(Math.max(hookStartSec + 10, Number(e.target.value)))
                     }
-                    className="font-mono-tabular w-full rounded-lg border border-[#C87D4B]/25 bg-[#050505] px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#C87D4B] focus:outline-none"
+                    className="liquid-glass-subcard font-mono-tabular w-full rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#E6A972] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -593,13 +593,13 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                     max={200}
                     value={bpm}
                     onChange={(e) => setBpm(Number(e.target.value) || 120)}
-                    className="font-mono-tabular w-full rounded-lg border border-[#C87D4B]/25 bg-[#050505] px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#C87D4B] focus:outline-none"
+                    className="liquid-glass-subcard font-mono-tabular w-full rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-sm text-[#FAF6EC] focus:border-[#E6A972] focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Crate Name & Cover Image Section */}
-              <div className="rounded-lg border border-[#C87D4B]/25 bg-[#050505] p-4 space-y-3">
+              <div className="liquid-glass-subcard rounded-xl border border-[#C87D4B]/28 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <FolderPlus className="h-4 w-4 text-[#E6A972]" />
@@ -608,13 +608,13 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                     </span>
                   </div>
                   {customCrates.length > 0 && (
-                    <div className="flex items-center gap-1 rounded-md border border-[#C87D4B]/22 bg-[#12100C] p-0.5 text-[11px]">
+                    <div className="liquid-glass-tabs flex items-center gap-1 rounded-xl border border-[#C87D4B]/24 p-0.5 text-[11px]">
                       <button
                         type="button"
                         onClick={() => setCrateMode('new')}
-                        className={`rounded px-2.5 py-1 font-medium cursor-pointer ${
+                        className={`rounded-lg px-2.5 py-1 font-medium cursor-pointer ${
                           crateMode === 'new'
-                            ? 'bg-[#C87D4B] text-[#050505]'
+                            ? 'liquid-glass-tab-active font-semibold'
                             : 'text-[#B0947E]'
                         }`}
                       >
@@ -628,9 +628,9 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                             setSelectedCrateId(customCrates[0].id);
                           }
                         }}
-                        className={`rounded px-2.5 py-1 font-medium cursor-pointer ${
+                        className={`rounded-lg px-2.5 py-1 font-medium cursor-pointer ${
                           crateMode === 'existing'
-                            ? 'bg-[#C87D4B] text-[#050505]'
+                            ? 'liquid-glass-tab-active font-semibold'
                             : 'text-[#B0947E]'
                         }`}
                       >
@@ -648,12 +648,12 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                         src={crateCover}
                         alt="New crate cover"
                         referrerPolicy="no-referrer"
-                        className="h-20 w-20 rounded-lg object-cover border border-[#C87D4B]/45 bg-[#12100C]"
+                        className="h-20 w-20 rounded-xl object-cover border border-[#C87D4B]/45 bg-[#12100C]"
                       />
                       <button
                         type="button"
                         onClick={() => coverFileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#C87D4B]/35 bg-[#12100C] px-2.5 py-1 text-[11px] font-medium text-[#FAF6EC] hover:border-[#C87D4B] cursor-pointer"
+                        className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/35 px-2.5 py-1 text-[11px] font-medium text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
                       >
                         <Upload className="h-3 w-3 text-[#E6A972]" />
                         <span>Upload Art</span>
@@ -678,7 +678,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                           value={crateName}
                           onChange={(e) => setCrateName(e.target.value)}
                           placeholder="e.g. Midnight House Drops"
-                          className="w-full rounded-lg border border-[#C87D4B]/25 bg-[#12100C] px-3 py-2 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/50 focus:border-[#C87D4B] focus:outline-none"
+                          className="liquid-glass-subcard w-full rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/50 focus:border-[#E6A972] focus:outline-none"
                         />
                       </div>
 
@@ -746,17 +746,17 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
                           key={crate.id}
                           type="button"
                           onClick={() => setSelectedCrateId(crate.id)}
-                          className={`flex items-center gap-2.5 rounded-lg border p-2 text-left cursor-pointer ${
+                          className={`flex items-center gap-2.5 rounded-xl border p-2 text-left cursor-pointer ${
                             selectedCrateId === crate.id
-                              ? 'border-[#C87D4B] bg-[#16130D]'
-                              : 'border-[#C87D4B]/20 bg-[#12100C] hover:border-[#C87D4B]/45'
+                              ? 'liquid-glass-btn border-[#E6A972]/75'
+                              : 'liquid-glass-subcard border-[#C87D4B]/22 hover:border-[#C87D4B]/55'
                           }`}
                         >
                           <img
                             src={crate.coverImage}
                             alt={crate.name}
                             referrerPolicy="no-referrer"
-                            className="h-10 w-10 rounded object-cover border border-[#C87D4B]/25 shrink-0"
+                            className="h-10 w-10 rounded-lg object-cover border border-[#C87D4B]/25 shrink-0"
                           />
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-[#FAF6EC] truncate">
@@ -781,7 +781,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#C87D4B]/25 px-4 py-2 text-xs font-medium text-[#B0947E] hover:text-[#FAF6EC] cursor-pointer"
+            className="liquid-glass-btn rounded-xl border border-[#C87D4B]/28 px-4 py-2 text-xs font-medium text-[#B0947E] hover:text-[#FAF6EC] cursor-pointer"
           >
             Cancel
           </button>
@@ -789,7 +789,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
             type="button"
             disabled={!youtubeId || isSaving}
             onClick={() => handleSubmit('queue-only')}
-            className="rounded-lg border border-[#C87D4B]/45 bg-[#12100C] px-3.5 py-2 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] disabled:opacity-40 cursor-pointer"
+            className="liquid-glass-btn rounded-xl border border-[#C87D4B]/45 px-3.5 py-2 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972] disabled:opacity-40 cursor-pointer"
           >
             Queue Only
           </button>
@@ -797,7 +797,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
             type="button"
             disabled={!youtubeId || isSaving}
             onClick={() => handleSubmit('save-only')}
-            className="rounded-lg border border-[#C87D4B]/70 bg-[#16130D] px-3.5 py-2 text-xs font-semibold text-[#E6A972] hover:border-[#C87D4B] disabled:opacity-40 cursor-pointer"
+            className="liquid-glass-btn rounded-xl border border-[#E6A972]/60 px-3.5 py-2 text-xs font-semibold text-[#E6A972] hover:border-[#E6A972] disabled:opacity-40 cursor-pointer"
           >
             Save to Crate
           </button>
@@ -805,7 +805,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
             type="button"
             disabled={!youtubeId || isSaving}
             onClick={() => handleSubmit('save-and-queue')}
-            className="rounded-lg bg-[#C87D4B] px-4 py-2 text-xs font-semibold text-[#050505] hover:bg-[#E6A972] disabled:opacity-40 cursor-pointer"
+            className="liquid-glass-btn-primary rounded-xl border px-4 py-2 text-xs font-semibold disabled:opacity-40 cursor-pointer"
           >
             {isSaving ? 'Saving...' : 'Save Crate & Queue'}
           </button>

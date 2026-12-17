@@ -54,12 +54,12 @@ const ActionIconBtn: React.FC<ActionIconBtnProps> = ({
     onClick={onClick}
     title={label}
     aria-label={label}
-    className={`group/tip relative inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer ${className}`}
+    className={`group/tip relative inline-flex items-center justify-center rounded-xl border transition-all cursor-pointer ${className}`}
   >
     {children}
     <span
       role="tooltip"
-      className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded border border-[#C87D4B]/45 bg-[#050505] px-2 py-0.5 text-[10px] font-medium text-[#FAF6EC] opacity-0 shadow-lg transition-opacity duration-150 group-hover/tip:opacity-100"
+      className="liquid-glass-subcard pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#C87D4B]/45 px-2 py-0.5 text-[10px] font-medium text-[#FAF6EC] opacity-0 shadow-lg transition-opacity duration-150 group-hover/tip:opacity-100"
     >
       {label}
     </span>
@@ -132,9 +132,9 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
   };
 
   return (
-    <section className="rounded-xl border border-[#C87D4B]/25 bg-[#0B0A08] p-5 shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
+    <section className="liquid-glass-card rounded-2xl border border-[#C87D4B]/28 p-5">
       {/* Room Header & Icon Utility Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C87D4B]/16 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C87D4B]/18 pb-4">
         <div>
           <div className="flex items-center gap-3">
             <h2 className="font-display text-xl font-semibold text-[#FAF6EC]">
@@ -167,7 +167,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
           <ActionIconBtn
             label={copied ? 'Guest Link Copied' : 'Copy Guest Link'}
             onClick={handleCopyInvite}
-            className="h-8 w-8 border-[#C87D4B]/28 bg-[#12100C] text-[#FAF6EC] hover:border-[#C87D4B]"
+            className="liquid-glass-btn !rounded-full h-8 w-8 border-[#C87D4B]/30 text-[#FAF6EC] hover:border-[#E6A972]/65"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-[#E6A972]" />
@@ -179,10 +179,10 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
           <ActionIconBtn
             label="QR Invite & Switch Room"
             onClick={() => setShowQr((s) => !s)}
-            className={`h-8 w-8 ${
+            className={`!rounded-full h-8 w-8 ${
               showQr
-                ? 'border-[#C87D4B] bg-[#C87D4B]/15 text-[#E6A972]'
-                : 'border-[#C87D4B]/28 bg-[#12100C] text-[#FAF6EC] hover:border-[#C87D4B]'
+                ? 'liquid-glass-tab-active border-[#E6A972]/65'
+                : 'liquid-glass-btn border-[#C87D4B]/30 text-[#FAF6EC] hover:border-[#E6A972]/65'
             }`}
           >
             <QrCode className="h-3.5 w-3.5" />
@@ -192,7 +192,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
             <ActionIconBtn
               label="Save Queue as Playlist"
               onClick={onSaveQueueAsPlaylist}
-              className="h-8 w-8 border-[#C87D4B]/35 bg-[#12100C] text-[#E6A972] hover:border-[#C87D4B]"
+              className="liquid-glass-btn !rounded-full h-8 w-8 border-[#C87D4B]/35 text-[#E6A972] hover:border-[#E6A972]/65"
             >
               <BookmarkPlus className="h-3.5 w-3.5" />
             </ActionIconBtn>
@@ -206,10 +206,10 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                   : 'Lock Guest Requests'
               }
               onClick={onToggleLockRequests}
-              className={`h-8 w-8 ${
+              className={`!rounded-full h-8 w-8 ${
                 room.settings.guestRequestsLocked
-                  ? 'border-[#C24B3A] bg-[#C24B3A]/15 text-[#C24B3A]'
-                  : 'border-[#C87D4B]/28 bg-[#12100C] text-[#B0947E] hover:text-[#FAF6EC] hover:border-[#C87D4B]'
+                  ? 'liquid-glass-btn-danger'
+                  : 'liquid-glass-btn border-[#C87D4B]/30 text-[#B0947E] hover:text-[#FAF6EC] hover:border-[#E6A972]/65'
               }`}
             >
               {room.settings.guestRequestsLocked ? (
@@ -224,9 +224,9 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
 
       {/* Expandable QR & 4-Digit Numeric Room Switcher Drawer */}
       {showQr && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-6 rounded-lg border border-[#C87D4B]/22 bg-[#050505] p-4">
+        <div className="liquid-glass-subcard mt-4 flex flex-wrap items-center justify-between gap-6 rounded-xl border border-[#C87D4B]/24 p-4">
           <div className="flex items-center gap-4">
-            <div className="rounded-lg bg-[#FAF6EC] p-2.5">
+            <div className="rounded-xl bg-[#FAF6EC] p-2.5 shadow-md">
               <QRCodeSVG
                 value={guestInviteUrl}
                 size={96}
@@ -259,12 +259,12 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                 }
                 placeholder="4-digit code"
                 maxLength={4}
-                className="font-mono-tabular w-32 rounded-lg border border-[#C87D4B]/25 bg-[#12100C] px-3 py-2 text-xs text-[#FAF6EC] placeholder:text-[#B0947E]/60 focus:border-[#C87D4B] focus:outline-none"
+                className="liquid-glass-subcard font-mono-tabular w-32 rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-xs text-[#FAF6EC] placeholder:text-[#B0947E]/60 focus:border-[#E6A972] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={joinInput.length !== 4}
-                className="rounded-lg border border-[#C87D4B]/25 bg-[#12100C] px-3 py-2 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] disabled:opacity-40 cursor-pointer"
+                className="liquid-glass-btn-primary rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Join
               </button>
@@ -323,12 +323,12 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                   setDraggedId(null);
                   setDragOverId(null);
                 }}
-                className={`flex items-start justify-between gap-2.5 py-3 px-2 rounded-lg transition-all ${
+                className={`flex items-start justify-between gap-2.5 py-3 px-2.5 rounded-xl transition-all ${
                   isDragging
-                    ? 'opacity-45 bg-[#1C140E]'
+                    ? 'opacity-45 bg-[#1C140E]/70'
                     : isDropTarget
-                    ? 'bg-[#C87D4B]/14 ring-1 ring-[#E6A972]'
-                    : 'hover:bg-[#16130D]'
+                    ? 'bg-[#C87D4B]/18 ring-1 ring-[#E6A972]'
+                    : 'hover:bg-white/[0.04]'
                 }`}
               >
                 <div className="flex items-start gap-2 min-w-0 flex-1">
@@ -348,10 +348,10 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                       onClick={() => onVote(track.id)}
                       title={hasVoted ? 'Remove upvote' : 'Upvote song'}
                       aria-label={hasVoted ? `Remove upvote for ${track.title}` : `Upvote ${track.title}`}
-                      className={`group/tip relative flex flex-col items-center justify-center min-w-[36px] h-10 rounded-lg border transition-colors cursor-pointer ${
+                      className={`group/tip relative flex flex-col items-center justify-center min-w-[36px] h-10 rounded-xl border transition-all cursor-pointer ${
                         hasVoted
-                          ? 'border-[#C87D4B] bg-[#C87D4B]/20 text-[#E6A972]'
-                          : 'border-[#C87D4B]/22 bg-[#050505] text-[#B0947E] hover:border-[#C87D4B]/60 hover:text-[#FAF6EC]'
+                          ? 'liquid-glass-tab-active border-[#E6A972]/75'
+                          : 'liquid-glass-btn border-[#C87D4B]/24 text-[#B0947E] hover:border-[#E6A972]/60 hover:text-[#FAF6EC]'
                       }`}
                     >
                       <ArrowUp className="h-3 w-3" />
@@ -360,7 +360,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                       </span>
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded border border-[#C87D4B]/45 bg-[#050505] px-2 py-0.5 text-[10px] font-medium text-[#FAF6EC] opacity-0 shadow-lg transition-opacity duration-150 group-hover/tip:opacity-100"
+                        className="liquid-glass-subcard pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#C87D4B]/45 px-2 py-0.5 text-[10px] font-medium text-[#FAF6EC] opacity-0 shadow-lg transition-opacity duration-150 group-hover/tip:opacity-100"
                       >
                         {hasVoted ? 'Remove Upvote' : 'Upvote Song'}
                       </span>
@@ -370,7 +370,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                       <ActionIconBtn
                         label="Add +1 Weight"
                         onClick={() => onAddWeight(track.id, 1)}
-                        className="h-10 w-6 rounded-lg border-[#C87D4B]/20 bg-[#12100C] text-[#B0947E] hover:border-[#C87D4B] hover:text-[#E6A972]"
+                        className="liquid-glass-btn h-10 w-6 rounded-xl border-[#C87D4B]/24 text-[#B0947E] hover:border-[#E6A972] hover:text-[#E6A972]"
                       >
                         <Plus className="h-3 w-3" />
                       </ActionIconBtn>
@@ -381,7 +381,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                     src={track.thumbnailUrl}
                     alt={track.title}
                     referrerPolicy="no-referrer"
-                    className="mt-0.5 h-10 w-14 rounded object-cover border border-[#C87D4B]/20 shrink-0"
+                    className="mt-0.5 h-10 w-14 rounded-lg object-cover border border-[#C87D4B]/25 shrink-0"
                   />
 
                   <div className="min-w-0 flex-1" title={`${track.title} — ${track.artist}`}>
@@ -417,7 +417,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                     <ActionIconBtn
                       label="Mix Now"
                       onClick={() => onPlayNow(track, track.id)}
-                      className="h-8 w-8 border-[#C87D4B]/45 bg-[#C87D4B]/15 text-[#E6A972] hover:bg-[#C87D4B] hover:text-[#050505]"
+                      className="liquid-glass-btn-primary h-8 w-8"
                     >
                       <Play className="h-3.5 w-3.5" />
                     </ActionIconBtn>
@@ -425,7 +425,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                     <ActionIconBtn
                       label="Send to Deck A"
                       onClick={() => onSendToDeck('A', track)}
-                      className="h-8 w-8 border-[#C87D4B]/25 bg-[#12100C] text-[#FAF6EC] hover:border-[#C87D4B] hover:text-[#E6A972]"
+                      className="liquid-glass-btn h-8 w-8 border-[#C87D4B]/28 text-[#FAF6EC] hover:border-[#E6A972] hover:text-[#E6A972]"
                     >
                       <span className="font-mono-tabular text-[11px] font-bold">A</span>
                     </ActionIconBtn>
@@ -433,7 +433,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                     <ActionIconBtn
                       label="Send to Deck B"
                       onClick={() => onSendToDeck('B', track)}
-                      className="h-8 w-8 border-[#C87D4B]/25 bg-[#12100C] text-[#FAF6EC] hover:border-[#C87D4B] hover:text-[#E6A972]"
+                      className="liquid-glass-btn h-8 w-8 border-[#C87D4B]/28 text-[#FAF6EC] hover:border-[#E6A972] hover:text-[#E6A972]"
                     >
                       <span className="font-mono-tabular text-[11px] font-bold">B</span>
                     </ActionIconBtn>
@@ -442,7 +442,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                       <ActionIconBtn
                         label="Play Next"
                         onClick={() => onPromote(track.id)}
-                        className="h-8 w-8 border-[#C87D4B]/20 bg-[#12100C] text-[#FAF6EC] hover:border-[#C87D4B] hover:text-[#E6A972]"
+                        className="liquid-glass-btn h-8 w-8 border-[#C87D4B]/24 text-[#FAF6EC] hover:border-[#E6A972] hover:text-[#E6A972]"
                       >
                         <ArrowUpToLine className="h-3.5 w-3.5" />
                       </ActionIconBtn>
@@ -451,7 +451,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                     <ActionIconBtn
                       label="Remove from Queue"
                       onClick={() => onRemove(track.id)}
-                      className="h-8 w-8 border-[#C87D4B]/18 bg-[#050505] text-[#B0947E] hover:text-[#C24B3A] hover:border-[#C24B3A]/55"
+                      className="liquid-glass-btn h-8 w-8 border-[#C87D4B]/20 text-[#B0947E] hover:text-[#C24B3A] hover:border-[#C24B3A]/55"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </ActionIconBtn>

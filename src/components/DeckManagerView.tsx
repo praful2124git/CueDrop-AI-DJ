@@ -183,10 +183,10 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
   return (
     <section
       aria-label={`Deck ${deckId} Studio`}
-      className={`rounded-xl border p-5 shadow-[0_20px_50px_rgba(0,0,0,0.7)] ${
+      className={`liquid-glass-card rounded-2xl border p-5 ${
         isActiveDeck
-          ? 'border-[#C87D4B]/60 bg-gradient-to-b from-[#12100C] to-[#080705]'
-          : 'border-[#C87D4B]/22 bg-gradient-to-b from-[#0C0B08] to-[#060504]'
+          ? 'border-[#E6A972]/60'
+          : 'border-[#C87D4B]/26'
       }`}
     >
       {/* Header & Deck Transport */}
@@ -217,10 +217,10 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
             type="button"
             disabled={!runtime.track}
             onClick={onTogglePlay}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 ${
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 ${
               runtime.isPlaying
-                ? 'bg-[#C24B3A] text-[#FAF6EC]'
-                : 'bg-[#C87D4B] text-[#050505] hover:bg-[#E6A972]'
+                ? 'liquid-glass-btn-danger'
+                : 'liquid-glass-btn-primary'
             }`}
           >
             {runtime.isPlaying ? (
@@ -240,7 +240,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
             type="button"
             disabled={!runtime.track}
             onClick={onJumpToHook}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#C87D4B]/30 bg-[#12100C] px-3 py-2 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] cursor-pointer disabled:opacity-40"
+            className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/32 px-3 py-2 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972]/65 cursor-pointer disabled:opacity-40"
           >
             <Scissors className="h-3.5 w-3.5 text-[#E6A972]" />
             <span>Cue Hook</span>
@@ -249,7 +249,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
       </div>
 
       {/* Currently Loaded Track on Deck */}
-      <div className="mt-4 rounded-lg border border-[#C87D4B]/20 bg-[#050505] p-3.5">
+      <div className="liquid-glass-subcard mt-4 rounded-xl border border-[#C87D4B]/22 p-3.5">
         <p className="font-mono-tabular text-[10px] tracking-widest text-[#B0947E] mb-2">
           LOADED ON PLATTER {deckId}
         </p>
@@ -300,7 +300,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
             handleLoadPreset(e.target.value);
             e.target.value = '';
           }}
-          className="rounded-lg border border-[#C87D4B]/28 bg-[#050505] px-3 py-2 text-xs text-[#FAF6EC] focus:border-[#C87D4B] focus:outline-none cursor-pointer"
+          className="liquid-glass-subcard rounded-xl border border-[#C87D4B]/30 px-3 py-2 text-xs text-[#FAF6EC] focus:border-[#E6A972] focus:outline-none cursor-pointer"
         >
           <option value="" disabled>
             Load crate or saved set into Deck {deckId}...
@@ -327,7 +327,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
           type="button"
           onClick={() => setShowSaveInput((v) => !v)}
           disabled={playlist.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C87D4B]/38 bg-[#12100C] px-3 py-2 text-xs font-medium text-[#E6A972] hover:border-[#C87D4B] transition-colors cursor-pointer disabled:opacity-40"
+          className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/38 px-3 py-2 text-xs font-medium text-[#E6A972] hover:border-[#E6A972] transition-all cursor-pointer disabled:opacity-40"
         >
           <BookmarkPlus className="h-3.5 w-3.5" />
           <span>Save Deck {deckId} List</span>
@@ -335,14 +335,14 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
       </div>
 
       {showSaveInput && (
-        <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-[#C87D4B]/35 bg-[#050505] p-2.5">
+        <div className="liquid-glass-subcard mt-2.5 flex items-center gap-2 rounded-xl border border-[#C87D4B]/35 p-2.5">
           <input
             type="text"
             value={saveName}
             onChange={(e) => setSaveName(e.target.value)}
             placeholder={`Deck ${deckId} Setlist name...`}
             maxLength={60}
-            className="flex-1 rounded border border-[#C87D4B]/25 bg-[#12100C] px-2.5 py-1.5 text-xs text-[#FAF6EC] focus:border-[#C87D4B] focus:outline-none"
+            className="liquid-glass-subcard flex-1 rounded-lg border border-[#C87D4B]/25 px-2.5 py-1.5 text-xs text-[#FAF6EC] focus:border-[#E6A972] focus:outline-none"
           />
           <button
             type="button"
@@ -352,7 +352,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
               setSaveName('');
               setShowSaveInput(false);
             }}
-            className="rounded bg-[#C87D4B] px-3 py-1.5 text-xs font-semibold text-[#050505] hover:bg-[#E6A972] cursor-pointer"
+            className="liquid-glass-btn-primary rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer"
           >
             Save
           </button>
@@ -362,7 +362,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
       {/* Quick Add YouTube Link Directly to This Deck */}
       <form
         onSubmit={handleQuickAdd}
-        className="mt-4 rounded-lg border border-[#C87D4B]/18 bg-[#050505] p-3 space-y-2.5"
+        className="liquid-glass-subcard mt-4 rounded-xl border border-[#C87D4B]/22 p-3 space-y-2.5"
       >
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
@@ -372,13 +372,13 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
               value={ytUrl}
               onChange={(e) => setYtUrl(e.target.value)}
               placeholder={`Paste YouTube link to add to Deck ${deckId}...`}
-              className="w-full rounded-md border border-[#C87D4B]/22 bg-[#12100C] pl-8 pr-3 py-1.5 text-xs text-[#FAF6EC] placeholder:text-[#B0947E]/60 focus:border-[#C87D4B] focus:outline-none"
+              className="liquid-glass-subcard w-full rounded-xl border border-[#C87D4B]/25 pl-8 pr-3 py-1.5 text-xs text-[#FAF6EC] placeholder:text-[#B0947E]/60 focus:border-[#E6A972] focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={adding}
-            className="inline-flex items-center gap-1 rounded-md bg-[#C87D4B] px-3 py-1.5 text-xs font-semibold text-[#050505] hover:bg-[#E6A972] transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+            className="liquid-glass-btn-primary inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{adding ? 'Adding' : `Add to ${deckId}`}</span>
@@ -461,7 +461,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                       type="button"
                       onClick={() => onCueTrack(track, true)}
                       title={`Play on Deck ${deckId}`}
-                      className="rounded border border-[#C87D4B]/45 bg-[#C87D4B]/15 px-2 py-1 text-[11px] font-semibold text-[#E6A972] hover:bg-[#C87D4B] hover:text-[#050505] cursor-pointer"
+                      className="liquid-glass-btn-primary rounded-lg border px-2 py-1 text-[11px] font-semibold cursor-pointer"
                     >
                       Play
                     </button>
@@ -469,7 +469,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                       type="button"
                       onClick={() => onCueTrack(track, false)}
                       title={`Cue on Deck ${deckId}`}
-                      className="rounded border border-[#C87D4B]/20 bg-[#12100C] px-2 py-1 text-[11px] text-[#FAF6EC] hover:border-[#C87D4B]/70 cursor-pointer"
+                      className="liquid-glass-btn rounded-lg border border-[#C87D4B]/24 px-2 py-1 text-[11px] text-[#FAF6EC] hover:border-[#E6A972]/70 cursor-pointer"
                     >
                       Cue
                     </button>
@@ -485,7 +485,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                         }
                       }}
                       title="Edit hook timestamps"
-                      className="rounded border border-[#C87D4B]/20 bg-[#12100C] p-1 text-[#B0947E] hover:text-[#E6A972] cursor-pointer"
+                      className="liquid-glass-btn rounded-lg border border-[#C87D4B]/24 p-1 text-[#B0947E] hover:text-[#E6A972] cursor-pointer"
                     >
                       <Scissors className="h-3 w-3" />
                     </button>
@@ -494,7 +494,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                       disabled={idx === 0}
                       onClick={() => onMoveTrack(idx, -1)}
                       aria-label="Move up"
-                      className="rounded border border-[#C87D4B]/15 bg-[#050505] p-1 text-[#B0947E] hover:text-[#FAF6EC] disabled:opacity-30 cursor-pointer"
+                      className="liquid-glass-btn rounded-lg border border-[#C87D4B]/20 p-1 text-[#B0947E] hover:text-[#FAF6EC] disabled:opacity-30 cursor-pointer"
                     >
                       <ArrowUp className="h-3 w-3" />
                     </button>
@@ -503,7 +503,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                       disabled={idx === playlist.length - 1}
                       onClick={() => onMoveTrack(idx, 1)}
                       aria-label="Move down"
-                      className="rounded border border-[#C87D4B]/15 bg-[#050505] p-1 text-[#B0947E] hover:text-[#FAF6EC] disabled:opacity-30 cursor-pointer"
+                      className="liquid-glass-btn rounded-lg border border-[#C87D4B]/20 p-1 text-[#B0947E] hover:text-[#FAF6EC] disabled:opacity-30 cursor-pointer"
                     >
                       <ArrowDown className="h-3 w-3" />
                     </button>
@@ -511,7 +511,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                       type="button"
                       onClick={() => onRemoveTrack(track.id)}
                       aria-label={`Remove ${track.title}`}
-                      className="rounded border border-[#C87D4B]/15 bg-[#050505] p-1 text-[#B0947E] hover:text-[#C24B3A] cursor-pointer"
+                      className="liquid-glass-btn rounded-lg border border-[#C87D4B]/20 p-1 text-[#B0947E] hover:text-[#C24B3A] cursor-pointer"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -519,7 +519,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                 </div>
 
                 {isEditing && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded bg-[#050505] p-2 text-[11px] text-[#B0947E]">
+                  <div className="liquid-glass-subcard mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-[#C87D4B]/22 p-2 text-[11px] text-[#B0947E]">
                     <label className="flex items-center gap-1">
                       <span>Start (s):</span>
                       <input
@@ -527,7 +527,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                         min={0}
                         value={editStart}
                         onChange={(e) => setEditStart(Math.max(0, Number(e.target.value)))}
-                        className="font-mono-tabular w-14 rounded border border-[#C87D4B]/30 bg-[#12100C] px-1.5 py-0.5 text-xs text-[#FAF6EC]"
+                        className="liquid-glass-subcard font-mono-tabular w-14 rounded-lg border border-[#C87D4B]/30 px-1.5 py-0.5 text-xs text-[#FAF6EC]"
                       />
                     </label>
                     <label className="flex items-center gap-1">
@@ -539,7 +539,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                         onChange={(e) =>
                           setEditEnd(Math.max(editStart + 10, Number(e.target.value)))
                         }
-                        className="font-mono-tabular w-14 rounded border border-[#C87D4B]/30 bg-[#12100C] px-1.5 py-0.5 text-xs text-[#FAF6EC]"
+                        className="liquid-glass-subcard font-mono-tabular w-14 rounded-lg border border-[#C87D4B]/30 px-1.5 py-0.5 text-xs text-[#FAF6EC]"
                       />
                     </label>
                     <button
@@ -553,7 +553,7 @@ const SingleDeckStudio: React.FC<SingleDeckStudioProps> = ({
                         setEditingTrackId(null);
                         onToast('Hook timestamps updated');
                       }}
-                      className="rounded bg-[#C87D4B] px-2.5 py-1 text-[11px] font-semibold text-[#050505] cursor-pointer"
+                      className="liquid-glass-btn-primary rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
                     >
                       Apply
                     </button>
@@ -592,7 +592,7 @@ export const DeckManagerView: React.FC<DeckManagerViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Studio Sub-Navigation Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#C87D4B]/25 bg-[#0B0A08] px-5 py-3.5">
+      <div className="liquid-glass-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#C87D4B]/28 px-5 py-3.5">
         <div>
           <h2 className="font-display text-xl font-semibold text-[#FAF6EC]">
             Independent Deck Studios
@@ -602,7 +602,7 @@ export const DeckManagerView: React.FC<DeckManagerViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-[#C87D4B]/25 bg-[#050505] p-1 text-xs font-medium">
+        <div className="liquid-glass-tabs flex items-center gap-1 rounded-2xl border border-[#C87D4B]/25 p-1 text-xs font-medium">
           {(
             [
               { id: 'both', label: 'Split A & B' },
@@ -614,9 +614,9 @@ export const DeckManagerView: React.FC<DeckManagerViewProps> = ({
               key={opt.id}
               type="button"
               onClick={() => onChangeFocusedDeck(opt.id)}
-              className={`rounded-md px-3 py-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`rounded-xl px-3 py-1.5 transition-all cursor-pointer whitespace-nowrap ${
                 focusedDeck === opt.id
-                  ? 'bg-[#C87D4B] font-semibold text-[#050505]'
+                  ? 'liquid-glass-tab-active font-semibold'
                   : 'text-[#B0947E] hover:text-[#FAF6EC]'
               }`}
             >

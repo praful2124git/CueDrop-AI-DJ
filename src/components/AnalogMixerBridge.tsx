@@ -259,7 +259,7 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
   return (
     <section
       aria-label="Analog Mixer Bridge"
-      className="copper-bezel flex h-full flex-col justify-between rounded-xl border border-[#C87D4B]/35 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
+      className="copper-bezel flex h-full flex-col justify-between rounded-2xl border border-[#C87D4B]/35 p-5"
     >
       {/* Top Engraved Gold Plate Header */}
       <div className="space-y-3.5">
@@ -272,7 +272,7 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
               DUAL-DECK ANALOG BRIDGE
             </p>
           </div>
-          <span className="font-mono-tabular rounded border border-[#C87D4B]/35 bg-[#050505] px-2.5 py-1 text-xs font-medium text-[#E6A972]">
+          <span className="liquid-glass-subcard font-mono-tabular rounded-lg border border-[#C87D4B]/35 px-2.5 py-1 text-xs font-medium text-[#E6A972]">
             {isCrossfading
               ? 'Crossfading'
               : autoDjEnabled && (deckAPlaying || deckBPlaying)
@@ -298,7 +298,7 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
         </div>
 
         {/* Segmented Peak Bar Telemetry */}
-        <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-[#C87D4B]/18 bg-[#050505] px-2.5 py-2">
+        <div className="liquid-glass-subcard grid grid-cols-2 gap-2.5 rounded-xl border border-[#C87D4B]/20 px-2.5 py-2">
           {[
             { id: 'A', lvl: levelA, vol: deckAVolume },
             { id: 'B', lvl: levelB, vol: deckBVolume },
@@ -341,10 +341,10 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
           <button
             type="button"
             onClick={onToggleHookOnly}
-            className={`flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer ${
+            className={`flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
               hookOnlyMode
-                ? 'border-[#C87D4B]/75 bg-[#18140C] text-[#FAF6EC] shadow-[inset_0_1px_0_rgba(230, 169, 114,0.2)]'
-                : 'border-[#C87D4B]/15 bg-[#070605] text-[#B0947E] hover:text-[#FAF6EC]'
+                ? 'liquid-glass-btn border-[#C87D4B]/55 text-[#FAF6EC]'
+                : 'liquid-glass-subcard border-[#C87D4B]/18 text-[#B0947E] hover:text-[#FAF6EC]'
             }`}
           >
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
@@ -359,10 +359,10 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
           <button
             type="button"
             onClick={onToggleAutoDj}
-            className={`flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer ${
+            className={`flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
               autoDjEnabled
-                ? 'border-[#C87D4B]/75 bg-[#18140C] text-[#FAF6EC] shadow-[inset_0_1px_0_rgba(230, 169, 114,0.2)]'
-                : 'border-[#C87D4B]/15 bg-[#070605] text-[#B0947E] hover:text-[#FAF6EC]'
+                ? 'liquid-glass-btn border-[#C87D4B]/55 text-[#FAF6EC]'
+                : 'liquid-glass-subcard border-[#C87D4B]/18 text-[#B0947E] hover:text-[#FAF6EC]'
             }`}
           >
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
@@ -376,13 +376,13 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
         </div>
 
         {/* Auto-DJ Rotation Source Selector */}
-        <div className="flex items-center justify-between rounded-lg border border-[#C87D4B]/18 bg-[#050505] p-1 text-[11px]">
+        <div className="liquid-glass-tabs flex items-center justify-between gap-1 rounded-xl border border-[#C87D4B]/22 p-1 text-[11px]">
           <button
             type="button"
             onClick={() => onChangeAutoDjSource('deck-playlists')}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 font-medium transition-all cursor-pointer whitespace-nowrap ${
               autoDjSource === 'deck-playlists'
-                ? 'bg-[#1D180F] text-[#E6A972] border border-[#C87D4B]/40'
+                ? 'liquid-glass-tab-active font-semibold'
                 : 'text-[#B0947E] hover:text-[#FAF6EC]'
             }`}
           >
@@ -392,9 +392,9 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
           <button
             type="button"
             onClick={() => onChangeAutoDjSource('guest-queue')}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 font-medium transition-all cursor-pointer whitespace-nowrap ${
               autoDjSource === 'guest-queue'
-                ? 'bg-[#1D180F] text-[#E6A972] border border-[#C87D4B]/40'
+                ? 'liquid-glass-tab-active font-semibold'
                 : 'text-[#B0947E] hover:text-[#FAF6EC]'
             }`}
           >
@@ -408,15 +408,15 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
       <div className="space-y-3 border-t border-[#C87D4B]/18 pt-3">
         <div className="flex items-center justify-between text-xs">
           <span className="text-[#B0947E]">Crossfade Curve</span>
-          <div className="flex items-center gap-1 rounded-md border border-[#C87D4B]/20 bg-[#050505] p-0.5">
+          <div className="liquid-glass-tabs flex items-center gap-1 rounded-xl border border-[#C87D4B]/22 p-0.5">
             {[3, 5, 8].map((sec) => (
               <button
                 key={sec}
                 type="button"
                 onClick={() => onChangeCrossfadeSec(sec)}
-                className={`font-mono-tabular rounded px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                className={`font-mono-tabular rounded-lg px-2.5 py-1 text-[11px] transition-all cursor-pointer ${
                   crossfadeSec === sec
-                    ? 'bg-[#C87D4B] font-semibold text-[#050505]'
+                    ? 'liquid-glass-tab-active font-semibold'
                     : 'text-[#B0947E] hover:text-[#FAF6EC]'
                 }`}
               >
@@ -471,9 +471,9 @@ export const AnalogMixerBridge: React.FC<AnalogMixerBridgeProps> = ({
           type="button"
           onClick={onMixNow}
           disabled={isCrossfading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#C87D4B]/60 bg-gradient-to-b from-[#1F1A10] to-[#110E08] px-4 py-2.5 text-sm font-semibold text-[#FAF6EC] shadow-sm hover:from-[#C87D4B] hover:to-[#9A5A31] hover:text-[#050505] transition-all cursor-pointer disabled:opacity-50"
+          className="liquid-glass-btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C87D4B]/38 px-4 py-2.5 text-sm font-semibold text-[#FAF6EC] hover:border-[#E6A972]/65 transition-all cursor-pointer disabled:opacity-50"
         >
-          <ArrowLeftRight className="h-4 w-4" />
+          <ArrowLeftRight className="h-4 w-4 text-[#E6A972]" />
           <span>{isCrossfading ? 'Transitioning...' : 'Mix to Next Hook'}</span>
         </button>
       </div>

@@ -169,7 +169,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
           <div
             role="group"
             aria-label="Switch between DJ Console and TV Visualizer"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#C87D4B]/30 bg-[#0B0A08] p-1"
+            className="liquid-glass-tabs inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/30 p-1"
           >
             <button
               type="button"
@@ -177,7 +177,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
               title="DJ Console"
               aria-label="DJ Console"
               aria-pressed={false}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#B0947E] hover:text-[#FAF6EC] transition-colors cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#B0947E] hover:text-[#FAF6EC] hover:bg-white/[0.06] transition-all cursor-pointer"
             >
               <Disc3 className="h-4 w-4" />
             </button>
@@ -186,7 +186,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
               title="TV Visualizer"
               aria-label="TV Visualizer"
               aria-pressed={true}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#C87D4B] text-[#050505] shadow-sm cursor-default"
+              className="liquid-glass-tab-active inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-default"
             >
               <Tv className="h-4 w-4" />
             </button>
@@ -203,7 +203,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
           <button
             type="button"
             onClick={onTogglePlay}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#C87D4B]/30 bg-[#0B0A08]/90 px-4 py-2 text-xs font-semibold text-[#FAF6EC] hover:border-[#C87D4B] cursor-pointer"
+            className="liquid-glass-btn inline-flex items-center gap-2 rounded-xl border border-[#C87D4B]/32 px-4 py-2 text-xs font-semibold text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
           >
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             <span>{isPlaying ? 'Pause' : 'Play'}</span>
@@ -211,7 +211,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
           <button
             type="button"
             onClick={onMixNow}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#C87D4B]/30 bg-[#0B0A08]/90 px-4 py-2 text-xs font-semibold text-[#FAF6EC] hover:border-[#C87D4B] cursor-pointer"
+            className="liquid-glass-btn inline-flex items-center gap-2 rounded-xl border border-[#C87D4B]/32 px-4 py-2 text-xs font-semibold text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
           >
             <SkipForward className="h-4 w-4 text-[#E6A972]" />
             <span>Mix Next</span>
@@ -219,7 +219,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#12100C] border border-[#C87D4B]/30 px-4 py-2 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] cursor-pointer"
+            className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/32 px-4 py-2 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
           >
             <X className="h-4 w-4" />
             <span>Exit TV Mode</span>
@@ -346,8 +346,8 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-3 rounded-xl border border-[#C87D4B]/28 bg-[#0B0A08]/95 p-3 shrink-0">
-              <div className="rounded bg-[#FAF6EC] p-1.5">
+            <div className="liquid-glass-card flex items-center gap-3 rounded-2xl border border-[#C87D4B]/30 p-3 shrink-0">
+              <div className="rounded-lg bg-[#FAF6EC] p-1.5">
                 <QRCodeSVG
                   value={guestUrl}
                   size={64}
@@ -374,7 +374,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
           {reactions.slice(-4).map((rx) => (
             <div
               key={rx.id}
-              className="rounded-lg border border-[#C87D4B]/60 bg-[#0B0A08]/95 px-3.5 py-2 text-xs font-semibold text-[#FAF6EC] shadow-lg"
+              className="liquid-glass-card rounded-xl border border-[#C87D4B]/60 px-3.5 py-2 text-xs font-semibold text-[#FAF6EC]"
             >
               <span className="text-[#E6A972]">{rx.label}</span>
               <span className="mx-1.5 text-[#B0947E]" aria-hidden="true">

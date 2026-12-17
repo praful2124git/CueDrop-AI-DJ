@@ -38,10 +38,14 @@ function saveHostSecret(code: string, secret: string): void {
 export function usePartyRoom() {
   const clientIdRef = useRef<string>(getOrCreateClientId());
   const wsRef = useRef<WebSocket | null>(null);
+  const pendingWsQueueRef = useRef<string[]>([]);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [room, setRoom] = useState<PartyRoomState | null>(null);
   const [hostSecret, setHostSecret] = useState<string | null>(null);
+  const hostSecretRef = useRef<string | null>(null);
+  hostSecretRef.current = hostSecret;
+
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -60,7 +64,7 @@ export function usePartyRoom() {
     window.history.replaceState({}, '', url.toString());
   }, []);
 
-  const connectWebSocket = useCallback((code: string) => {
+  const connectWebSocket = useCallback((code: string, mode?: 'guest' | 'host') => {
     if (reconnectTimerRef.current) {
       clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
@@ -76,15 +80,29 @@ export function usePartyRoom() {
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
+    const isGuestSession =
+      mode === 'guest' ||
+      new URLSearchParams(window.location.search).get('mode') === 'guest';
+
     ws.onopen = () => {
       setIsConnected(true);
+      const localSecret = getHostSecrets()[code] ?? hostSecretRef.current ?? undefined;
       ws.send(
         JSON.stringify({
           type: 'room:join',
           code,
           clientId: clientIdRef.current,
+          hostSecret: isGuestSession ? undefined : localSecret,
+          claimHost: !isGuestSession,
         })
       );
+      if (pendingWsQueueRef.current.length > 0) {
+        const queued = pendingWsQueueRef.current;
+        pendingWsQueueRef.current = [];
+        for (const msgStr of queued) {
+          ws.send(msgStr);
+        }
+      }
     };
 
     ws.onmessage = (event) => {
@@ -92,10 +110,16 @@ export function usePartyRoom() {
         const msg = JSON.parse(event.data) as {
           type: string;
           room?: PartyRoomState;
+          code?: string;
+          hostSecret?: string;
           error?: string;
           reaction?: ReactionBurst;
         };
-        if (msg.type === 'room:state' && msg.room) {
+        if (msg.type === 'room:host-granted' && msg.code && msg.hostSecret) {
+          saveHostSecret(msg.code, msg.hostSecret);
+          hostSecretRef.current = msg.hostSecret;
+          setHostSecret(msg.hostSecret);
+        } else if (msg.type === 'room:state' && msg.room) {
           setRoom(msg.room);
           setIsLoading(false);
         } else if (msg.type === 'room:error' && msg.error) {
@@ -116,7 +140,7 @@ export function usePartyRoom() {
     ws.onclose = () => {
       setIsConnected(false);
       reconnectTimerRef.current = setTimeout(() => {
-        connectWebSocket(code);
+        connectWebSocket(code, mode);
       }, 1800);
     };
   }, []);
@@ -137,10 +161,11 @@ export function usePartyRoom() {
         };
         saveHostSecret(data.room.code, data.hostSecret);
         localStorage.setItem(LAST_ROOM_KEY, data.room.code);
+        hostSecretRef.current = data.hostSecret;
         setHostSecret(data.hostSecret);
         setRoom(data.room);
         updateUrlRoomParam(data.room.code, 'host');
-        connectWebSocket(data.room.code);
+        connectWebSocket(data.room.code, 'host');
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : 'Unable to create room');
       } finally {
@@ -166,10 +191,12 @@ export function usePartyRoom() {
         const data = (await res.json()) as { room: PartyRoomState };
         const knownSecret = getHostSecrets()[code] ?? null;
         localStorage.setItem(LAST_ROOM_KEY, code);
-        setHostSecret(mode === 'guest' ? null : knownSecret);
+        const resolvedSecret = mode === 'guest' ? null : knownSecret;
+        hostSecretRef.current = resolvedSecret;
+        setHostSecret(resolvedSecret);
         setRoom(data.room);
         updateUrlRoomParam(code, mode);
-        connectWebSocket(code);
+        connectWebSocket(code, mode);
         setIsLoading(false);
         return true;
       } catch {
@@ -215,9 +242,12 @@ export function usePartyRoom() {
   }, [createFreshRoom, joinRoomCode]);
 
   const sendWs = useCallback((payload: Record<string, unknown>) => {
+    const serialized = JSON.stringify(payload);
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(payload));
+      ws.send(serialized);
+    } else if (ws && ws.readyState === WebSocket.CONNECTING) {
+      pendingWsQueueRef.current.push(serialized);
     }
   }, []);
 
@@ -251,47 +281,67 @@ export function usePartyRoom() {
 
   const removeTrack = useCallback(
     (trackId: string) => {
-      if (!room || !hostSecret) return;
+      if (!room) return;
+      const secret = hostSecretRef.current ?? getHostSecrets()[room.code];
+      if (!secret) return;
+      setRoom((prev) => {
+        if (!prev) return prev;
+        const nextQueue = prev.queue.filter((t) => t.id !== trackId);
+        return {
+          ...prev,
+          queue: nextQueue,
+          nowPlaying: {
+            ...prev.nowPlaying,
+            nextTrack: nextQueue[0] ?? null,
+          },
+        };
+      });
       sendWs({
         type: 'queue:remove',
         code: room.code,
-        hostSecret,
+        hostSecret: secret,
         trackId,
       });
     },
-    [hostSecret, room, sendWs]
+    [room, sendWs]
   );
 
   const promoteTrack = useCallback(
     (trackId: string) => {
-      if (!room || !hostSecret) return;
+      if (!room) return;
+      const secret = hostSecretRef.current ?? getHostSecrets()[room.code];
+      if (!secret) return;
       sendWs({
         type: 'queue:promote',
         code: room.code,
-        hostSecret,
+        hostSecret: secret,
         trackId,
       });
     },
-    [hostSecret, room, sendWs]
+    [room, sendWs]
   );
 
   const addWeight = useCallback(
     (trackId: string, delta = 1) => {
-      if (!room || !hostSecret) return;
+      if (!room) return;
+      const secret = hostSecretRef.current ?? getHostSecrets()[room.code];
+      if (!secret) return;
       sendWs({
         type: 'queue:weight',
         code: room.code,
-        hostSecret,
+        hostSecret: secret,
         trackId,
         delta,
       });
     },
-    [hostSecret, room, sendWs]
+    [room, sendWs]
   );
 
   const reorderQueue = useCallback(
     (orderedIds: string[]) => {
-      if (!room || !hostSecret) return;
+      if (!room) return;
+      const secret = hostSecretRef.current ?? getHostSecrets()[room.code];
+      if (!secret) return;
       setRoom((prev) => {
         if (!prev) return prev;
         const byId = new Map(prev.queue.map((t) => [t.id, t]));
@@ -319,25 +369,27 @@ export function usePartyRoom() {
       sendWs({
         type: 'queue:reorder',
         code: room.code,
-        hostSecret,
+        hostSecret: secret,
         orderedIds,
       });
     },
-    [hostSecret, room, sendWs]
+    [room, sendWs]
   );
 
   const loadCrateToQueue = useCallback(
     (tracks: TrackItem[], replaceQueue = true) => {
-      if (!room || !hostSecret) return;
+      if (!room) return;
+      const secret = hostSecretRef.current ?? getHostSecrets()[room.code];
+      if (!secret) return;
       sendWs({
         type: 'queue:load-crate',
         code: room.code,
-        hostSecret,
+        hostSecret: secret,
         tracks,
         replaceQueue,
       });
     },
-    [hostSecret, room, sendWs]
+    [room, sendWs]
   );
 
   const saveCustomTrack = useCallback(
@@ -366,29 +418,59 @@ export function usePartyRoom() {
 
   const syncPlayback = useCallback(
     (nowPlaying: Partial<NowPlayingState>, consumedTrackId?: string) => {
-      if (!room || !hostSecret) return;
+      if (!room) return;
+      setRoom((prev) => {
+        if (!prev) return prev;
+        const nextQueue = consumedTrackId
+          ? prev.queue.filter((t) => t.id !== consumedTrackId)
+          : prev.queue;
+        return {
+          ...prev,
+          queue: nextQueue,
+          nowPlaying: {
+            ...prev.nowPlaying,
+            ...nowPlaying,
+            nextTrack: nextQueue[0] ?? null,
+            updatedAt: Date.now(),
+          },
+        };
+      });
+      const secret = hostSecretRef.current ?? getHostSecrets()[room.code];
+      if (!secret) return;
       sendWs({
         type: 'playback:sync',
         code: room.code,
-        hostSecret,
+        hostSecret: secret,
         nowPlaying,
         consumedTrackId,
       });
     },
-    [hostSecret, room, sendWs]
+    [room, sendWs]
   );
 
   const updateSettings = useCallback(
     (settings: Partial<RoomSettings>) => {
-      if (!room || !hostSecret) return;
+      if (!room) return;
+      setRoom((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          settings: {
+            ...prev.settings,
+            ...settings,
+          },
+        };
+      });
+      const secret = hostSecretRef.current ?? getHostSecrets()[room.code];
+      if (!secret) return;
       sendWs({
         type: 'room:settings',
         code: room.code,
-        hostSecret,
+        hostSecret: secret,
         settings,
       });
     },
-    [hostSecret, room, sendWs]
+    [room, sendWs]
   );
 
   const sendReaction = useCallback(

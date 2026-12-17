@@ -96,7 +96,7 @@ function createRoomRecord(
     connectedCount: 0,
   };
   rooms.set(code, room);
-  schedulePersist();
+  persistRoomsNow();
   return room;
 }
 
@@ -113,20 +113,24 @@ function sortQueue(queue: TrackItem[]): TrackItem[] {
   return [...queue].sort((a, b) => b.votes - a.votes);
 }
 
+function persistRoomsNow(): void {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const serialized: Record<string, StoredRoom> = {};
+    for (const [code, room] of rooms.entries()) {
+      serialized[code] = room;
+    }
+    fs.writeFileSync(ROOMS_FILE, JSON.stringify(serialized, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to persist rooms:', err);
+  }
+}
+
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 function schedulePersist(): void {
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
-    try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      const serialized: Record<string, StoredRoom> = {};
-      for (const [code, room] of rooms.entries()) {
-        serialized[code] = room;
-      }
-      fs.writeFileSync(ROOMS_FILE, JSON.stringify(serialized, null, 2), 'utf8');
-    } catch (err) {
-      console.error('Failed to persist rooms:', err);
-    }
+    persistRoomsNow();
   }, 400);
 }
 
@@ -1063,6 +1067,7 @@ wss.on('connection', (ws) => {
         settings?: Partial<RoomSettings>;
         label?: string;
         sender?: string;
+        claimHost?: boolean;
       };
 
       const code = (msg.code ?? '').toUpperCase().trim();
@@ -1072,6 +1077,10 @@ wss.on('connection', (ws) => {
         let room = rooms.get(code);
         if (!room) {
           room = createRoomRecord(code);
+          if (msg.claimHost && msg.hostSecret) {
+            room.hostSecret = msg.hostSecret;
+            persistRoomsNow();
+          }
         }
         const prev = socketToRoom.get(ws);
         if (prev && prev.code !== code) {
@@ -1082,6 +1091,15 @@ wss.on('connection', (ws) => {
         }
         roomSockets.get(code)!.add(ws);
         socketToRoom.set(ws, { code, clientId: msg.clientId || 'guest' });
+        if (msg.claimHost && ws.readyState === WebSocket.OPEN) {
+          ws.send(
+            JSON.stringify({
+              type: 'room:host-granted',
+              code: room.code,
+              hostSecret: room.hostSecret,
+            })
+          );
+        }
         broadcastRoomState(room);
         return;
       }
@@ -1314,7 +1332,7 @@ wss.on('connection', (ws) => {
           ...room.settings,
           ...msg.settings,
         };
-        schedulePersist();
+        persistRoomsNow();
         broadcastRoomState(room);
         return;
       }

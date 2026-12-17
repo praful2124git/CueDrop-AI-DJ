@@ -197,13 +197,13 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
       {/* Left: DJ Profile Customizer */}
       <section
         aria-label="Selector Profile"
-        className={`rounded-xl border bg-[#0B0A08] p-6 lg:col-span-5 shadow-[0_18px_45px_rgba(0,0,0,0.65)] ${
+        className={`liquid-glass-card rounded-2xl border p-6 lg:col-span-5 ${
           sectionFocus === 'profile'
-            ? 'border-[#C87D4B]/55'
-            : 'border-[#C87D4B]/22'
+            ? 'border-[#E6A972]/55'
+            : 'border-[#C87D4B]/26'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[#C87D4B]/16 pb-4">
+        <div className="flex items-center justify-between border-b border-[#C87D4B]/18 pb-4">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#FAF6EC]">
               Selector Profile
@@ -216,7 +216,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
         </div>
 
         {/* Live Profile Preview Banner */}
-        <div className="mt-5 flex items-center gap-4 rounded-xl border border-[#C87D4B]/20 bg-[#050505] p-4">
+        <div className="liquid-glass-subcard mt-5 flex items-center gap-4 rounded-xl border border-[#C87D4B]/22 p-4">
           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-[#C87D4B]/80 bg-[#12100C]">
             {avatarUrl ? (
               <img
@@ -255,7 +255,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#C87D4B]/50 bg-[#12100C] px-2.5 py-1 text-xs font-medium text-[#FAF6EC] hover:border-[#C87D4B] transition-colors cursor-pointer"
+                className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/45 px-3 py-1.5 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972] transition-all cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5 text-[#E6A972]" />
                 <span>Upload Photo</span>
@@ -316,7 +316,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="e.g. DJ Aarav"
-              className="w-full rounded-lg border border-[#C87D4B]/25 bg-[#050505] px-3.5 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#C87D4B] focus:outline-none"
+              className="liquid-glass-subcard w-full rounded-xl border border-[#C87D4B]/28 px-3.5 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#E6A972] focus:outline-none"
             />
           </div>
 
@@ -340,7 +340,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Tell party guests your signature crates and vibe..."
-              className="w-full resize-none rounded-lg border border-[#C87D4B]/25 bg-[#050505] px-3.5 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#C87D4B] focus:outline-none"
+              className="liquid-glass-subcard w-full resize-none rounded-xl border border-[#C87D4B]/28 px-3.5 py-2.5 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#E6A972] focus:outline-none"
             />
           </div>
 
@@ -351,7 +351,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
           <button
             type="submit"
             disabled={isSavingProfile}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#C87D4B] px-4 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#E6A972] transition-colors cursor-pointer disabled:opacity-50"
+            className="liquid-glass-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer disabled:opacity-50"
           >
             {profileSaved ? (
               <>
@@ -368,13 +368,13 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
       {/* Right: Save Current Mix & Manage Saved Playlists */}
       <section
         aria-label="Saved Party Playlists"
-        className={`rounded-xl border bg-[#0B0A08] p-6 lg:col-span-7 space-y-6 shadow-[0_18px_45px_rgba(0,0,0,0.65)] ${
+        className={`liquid-glass-card rounded-2xl border p-6 lg:col-span-7 space-y-6 ${
           sectionFocus === 'playlists'
-            ? 'border-[#C87D4B]/55'
-            : 'border-[#C87D4B]/22'
+            ? 'border-[#E6A972]/55'
+            : 'border-[#C87D4B]/26'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C87D4B]/16 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C87D4B]/18 pb-4">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#FAF6EC]">
               Saved Party Playlists
@@ -391,7 +391,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
         {/* Save Active Queue Form */}
         <form
           onSubmit={handleCreatePlaylist}
-          className="rounded-xl border border-[#C87D4B]/20 bg-[#050505] p-4 space-y-3"
+          className="liquid-glass-subcard rounded-xl border border-[#C87D4B]/22 p-4 space-y-3"
         >
           <div className="flex items-center gap-2 text-xs font-semibold text-[#FAF6EC]">
             <BookmarkPlus className="h-4 w-4 text-[#E6A972]" />
@@ -405,7 +405,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
               value={playlistName}
               onChange={(e) => setPlaylistName(e.target.value)}
               placeholder="Playlist name (e.g. Rooftop Sangeet Mix)"
-              className="rounded-lg border border-[#C87D4B]/25 bg-[#12100C] px-3 py-2 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#C87D4B] focus:outline-none"
+              className="liquid-glass-subcard rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#E6A972] focus:outline-none"
             />
             <input
               type="text"
@@ -413,7 +413,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
               value={playlistDesc}
               onChange={(e) => setPlaylistDesc(e.target.value)}
               placeholder="Short note (optional)"
-              className="rounded-lg border border-[#C87D4B]/25 bg-[#12100C] px-3 py-2 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#C87D4B] focus:outline-none"
+              className="liquid-glass-subcard rounded-xl border border-[#C87D4B]/28 px-3 py-2 text-sm text-[#FAF6EC] placeholder:text-[#B0947E]/55 focus:border-[#E6A972] focus:outline-none"
             />
           </div>
 
@@ -424,7 +424,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
             <button
               type="submit"
               disabled={isSavingPlaylist || currentRotationTracks.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C87D4B] px-4 py-2 text-xs font-semibold text-[#050505] hover:bg-[#E6A972] transition-colors cursor-pointer disabled:opacity-40"
+              className="liquid-glass-btn-primary inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-40"
             >
               <BookmarkPlus className="h-3.5 w-3.5" />
               <span>{isSavingPlaylist ? 'Saving...' : 'Save Playlist'}</span>
@@ -437,7 +437,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
         </form>
 
         {/* Saved Playlists List */}
-        <div className="divide-y divide-[rgba(200, 125, 75,0.1)]">
+        <div className="divide-y divide-[rgba(200,125,75,0.12)]">
           {playlists.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-sm font-medium text-[#FAF6EC]">
@@ -470,7 +470,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleSaveRename(playlist.id)}
-                            className="rounded-md bg-[#C87D4B] px-2.5 py-1 text-xs font-semibold text-[#050505] cursor-pointer"
+                            className="liquid-glass-btn-primary rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer"
                           >
                             Save
                           </button>
@@ -512,7 +512,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onLoadPlaylistToConsole(playlist)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#C87D4B] px-3 py-1.5 text-xs font-semibold text-[#050505] hover:bg-[#E6A972] transition-colors cursor-pointer"
+                        className="liquid-glass-btn-primary inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer"
                       >
                         <Play className="h-3 w-3" />
                         <span>Play Set</span>
@@ -520,7 +520,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onAppendPlaylistToQueue(playlist)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#C87D4B]/25 bg-[#12100C] px-2.5 py-1.5 text-xs text-[#FAF6EC] hover:border-[#C87D4B] transition-colors cursor-pointer"
+                        className="liquid-glass-btn inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/28 px-2.5 py-1.5 text-xs text-[#FAF6EC] hover:border-[#E6A972] transition-all cursor-pointer"
                       >
                         <ListPlus className="h-3.5 w-3.5 text-[#E6A972]" />
                         <span>+ Queue</span>
@@ -532,7 +532,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
                           setEditingName(playlist.name);
                         }}
                         aria-label={`Rename ${playlist.name}`}
-                        className="rounded-md border border-[#C87D4B]/20 bg-[#050505] p-1.5 text-[#B0947E] hover:text-[#FAF6EC] cursor-pointer"
+                        className="liquid-glass-btn rounded-xl border border-[#C87D4B]/24 p-1.5 text-[#B0947E] hover:text-[#FAF6EC] cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -543,7 +543,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
                           if (ok) onToast(`Removed "${playlist.name}"`);
                         }}
                         aria-label={`Delete ${playlist.name}`}
-                        className="rounded-md border border-[#C87D4B]/20 bg-[#050505] p-1.5 text-[#B0947E] hover:text-[#C24B3A] cursor-pointer"
+                        className="liquid-glass-btn rounded-xl border border-[#C87D4B]/24 p-1.5 text-[#B0947E] hover:text-[#C24B3A] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
