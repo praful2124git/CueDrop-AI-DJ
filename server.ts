@@ -328,8 +328,56 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, rooms: rooms.size });
 });
 
+function sanitizeRestoredQueue(rawQueue: unknown): TrackItem[] | null {
+  if (!Array.isArray(rawQueue)) return null;
+  const result: TrackItem[] = [];
+  for (let i = 0; i < Math.min(50, rawQueue.length); i++) {
+    const item = rawQueue[i] as Partial<TrackItem> | null;
+    if (!item || typeof item !== 'object') continue;
+    const ytId = extractYouTubeId(String(item.youtubeId ?? ''));
+    if (!ytId || REMOVED_TRACK_YOUTUBE_IDS.has(ytId)) continue;
+    const hookStart = Math.max(0, Math.floor(Number(item.hookStartSec ?? 35)));
+    const hookEnd = Math.max(
+      hookStart + 10,
+      Math.floor(Number(item.hookEndSec ?? hookStart + 45))
+    );
+    const duration = Math.max(
+      hookEnd + 10,
+      Math.floor(Number(item.durationSec ?? 220))
+    );
+    result.push({
+      id:
+        String(item.id || `r-${Date.now()}-${i}`)
+          .replace(/[^A-Za-z0-9_-]/g, '')
+          .slice(0, 64) || `r-${Date.now()}-${i}`,
+      youtubeId: ytId,
+      title: String(item.title || `Track ${ytId}`).trim().slice(0, 120),
+      artist: String(item.artist || 'Party Track').trim().slice(0, 80),
+      genre: (String(item.genre || 'custom').slice(0, 64) || 'custom') as GenreId,
+      hookStartSec: hookStart,
+      hookEndSec: hookEnd,
+      durationSec: duration,
+      bpm: Number.isFinite(Number(item.bpm)) ? Math.round(Number(item.bpm)) : 120,
+      thumbnailUrl: String(item.thumbnailUrl || ytThumb(ytId)).slice(0, 300),
+      addedBy: String(item.addedBy || 'Host').trim().slice(0, 40),
+      addedAt: Number.isFinite(Number(item.addedAt)) ? Number(item.addedAt) : Date.now(),
+      votes: 0,
+      voterIds: [],
+      isCustom: Boolean(item.isCustom),
+    });
+  }
+  return result;
+}
+
 app.post('/api/rooms', (req, res) => {
-  const body = (req.body ?? {}) as { genre?: GenreId; preferredCode?: string };
+  const body = (req.body ?? {}) as {
+    genre?: GenreId;
+    preferredCode?: string;
+    restoreState?: {
+      settings?: Partial<RoomSettings>;
+      queue?: Partial<TrackItem>[];
+    };
+  };
   const genre: GenreId = body.genre ?? 'bollywood-punjabi';
   const code = body.preferredCode?.toUpperCase().trim();
   if (code && rooms.has(code)) {
@@ -338,6 +386,43 @@ app.post('/api/rooms', (req, res) => {
     return;
   }
   const created = createRoomRecord(code, genre);
+  if (body.restoreState && typeof body.restoreState === 'object') {
+    const rs = body.restoreState.settings;
+    if (rs && typeof rs === 'object') {
+      const nextFade = Number(rs.crossfadeSec);
+      created.settings = {
+        hookOnlyMode:
+          typeof rs.hookOnlyMode === 'boolean'
+            ? rs.hookOnlyMode
+            : created.settings.hookOnlyMode,
+        autoDjEnabled:
+          typeof rs.autoDjEnabled === 'boolean'
+            ? rs.autoDjEnabled
+            : created.settings.autoDjEnabled,
+        crossfadeSec: Number.isFinite(nextFade)
+          ? Math.max(1, Math.min(15, Math.round(nextFade)))
+          : created.settings.crossfadeSec,
+        guestRequestsLocked:
+          typeof rs.guestRequestsLocked === 'boolean'
+            ? rs.guestRequestsLocked
+            : created.settings.guestRequestsLocked,
+        activeGenre:
+          typeof rs.activeGenre === 'string' && rs.activeGenre.trim()
+            ? (rs.activeGenre.trim().slice(0, 64) as GenreId)
+            : created.settings.activeGenre,
+      };
+    }
+    const restoredQueue = sanitizeRestoredQueue(body.restoreState.queue);
+    if (restoredQueue && restoredQueue.length > 0) {
+      created.queue = restoredQueue;
+      created.nowPlaying = {
+        ...created.nowPlaying,
+        nextTrack: restoredQueue[0] ?? null,
+        updatedAt: Date.now(),
+      };
+    }
+    persistRoomsNow();
+  }
   res.status(201).json({
     room: sanitizeRoom(created),
     hostSecret: created.hostSecret,

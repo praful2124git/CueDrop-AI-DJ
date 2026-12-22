@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BookmarkPlus,
   Check,
+  Copy,
   Disc3,
   Edit3,
   FolderOpen,
@@ -10,6 +11,7 @@ import {
   LogIn,
   LogOut,
   Play,
+  ShieldCheck,
   Trash2,
   Upload,
   User,
@@ -148,6 +150,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [roomCodeCopied, setRoomCodeCopied] = useState(false);
 
   const [playlistName, setPlaylistName] = useState('');
   const [playlistDesc, setPlaylistDesc] = useState('');
@@ -416,6 +419,49 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
             </p>
           </div>
         </div>
+
+        {profile.roomCode && (
+          <div className="liquid-glass-subcard mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#E6A972]/30 px-4 py-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#E6A972]" />
+              <div className="min-w-0">
+                <p className="text-[11px] text-[#B0947E]">
+                  Permanent Room Code
+                </p>
+                <p className="font-mono-tabular text-base font-bold tracking-wider text-[#E6A972]">
+                  Room {profile.roomCode}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!profile.roomCode) return;
+                try {
+                  await navigator.clipboard.writeText(profile.roomCode);
+                  setRoomCodeCopied(true);
+                  onToast(`Copied permanent Room ${profile.roomCode}`);
+                  setTimeout(() => setRoomCodeCopied(false), 2000);
+                } catch {
+                  onToast(`Room code: ${profile.roomCode}`);
+                }
+              }}
+              className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/35 px-3 py-1.5 text-[11px] font-medium text-[#FAF6EC] hover:border-[#E6A972] transition-all cursor-pointer shrink-0"
+            >
+              {roomCodeCopied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#E6A972]" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-[#E6A972]" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleProfileSubmit} className="mt-5 space-y-5">
           {/* Avatar Selection & Upload */}

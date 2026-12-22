@@ -20,12 +20,30 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 4 && code.matches('^[0-9]{4}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
 
     function existing() {
       return resource.data;
+    }
+
+    function isValidTrackHead(tracks) {
+      return tracks is list
+        && tracks.size() <= 50
+        && (tracks.size() == 0 || (
+          tracks[0] is map
+          && tracks[0].youtubeId is string
+          && tracks[0].youtubeId.size() >= 1
+          && tracks[0].youtubeId.size() <= 32
+          && tracks[0].title is string
+          && tracks[0].title.size() >= 1
+          && tracks[0].title.size() <= 140
+        ));
     }
 
     // --- Validation Blueprints ---
@@ -38,9 +56,22 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidRoomCodeReservation(data, roomCode) {
+      return data.keys().hasAll(['roomCode', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['roomCode', 'ownerId', 'createdAt'])
+        && isValidRoomCode(data.roomCode)
+        && data.roomCode == roomCode
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
     function isValidUser(data, userId) {
-      return data.keys().hasAll(['uid', 'displayName', 'bio', 'avatarUrl', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'bio', 'avatarUrl', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['uid', 'displayName', 'bio', 'avatarUrl', 'roomCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'bio', 'avatarUrl', 'roomCode', 'createdAt', 'updatedAt'])
         && data.uid is string
         && data.uid == request.auth.uid
         && data.uid == userId
@@ -54,7 +85,36 @@ service cloud.firestore {
         && data.bio.size() <= 180
         && data.avatarUrl is string
         && data.avatarUrl.size() <= 120000
+        && isValidRoomCode(data.roomCode)
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomState(data, userId) {
+      return data.keys().hasAll(['ownerId', 'roomCode', 'settings', 'queue', 'deckAPlaylist', 'deckBPlaylist', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'roomCode', 'settings', 'queue', 'deckAPlaylist', 'deckBPlaylist', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidRoomCode(data.roomCode)
+        && data.settings is map
+        && data.settings.keys().hasAll(['hookOnlyMode', 'autoDjEnabled', 'crossfadeSec', 'guestRequestsLocked', 'activeGenre'])
+        && data.settings.keys().hasOnly(['hookOnlyMode', 'autoDjEnabled', 'crossfadeSec', 'guestRequestsLocked', 'activeGenre'])
+        && data.settings.hookOnlyMode is bool
+        && data.settings.autoDjEnabled is bool
+        && data.settings.crossfadeSec is number
+        && data.settings.crossfadeSec >= 1
+        && data.settings.crossfadeSec <= 15
+        && data.settings.guestRequestsLocked is bool
+        && data.settings.activeGenre is string
+        && data.settings.activeGenre.size() >= 1
+        && data.settings.activeGenre.size() <= 64
+        && isValidTrackHead(data.queue)
+        && isValidTrackHead(data.deckAPlaylist)
+        && isValidTrackHead(data.deckBPlaylist)
         && data.updatedAt is timestamp;
     }
 
@@ -100,17 +160,7 @@ service cloud.firestore {
         && data.name.size() <= 60
         && data.coverImage is string
         && data.coverImage.size() <= 120000
-        && data.tracks is list
-        && data.tracks.size() <= 50
-        && (data.tracks.size() == 0 || (
-          data.tracks[0] is map
-          && data.tracks[0].youtubeId is string
-          && data.tracks[0].youtubeId.size() >= 1
-          && data.tracks[0].youtubeId.size() <= 32
-          && data.tracks[0].title is string
-          && data.tracks[0].title.size() >= 1
-          && data.tracks[0].title.size() <= 140
-        ))
+        && isValidTrackHead(data.tracks)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -152,6 +202,29 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // --- Collection: /roomCodes/{roomCode} (Unique permanent code per profile) ---
+    match /roomCodes/{roomCode} {
+      allow get: if isSignedIn() && isValidRoomCode(roomCode);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidRoomCode(roomCode)
+        && isValidRoomCodeReservation(incoming(), roomCode)
+        && incoming().createdAt == request.time
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.roomCode == roomCode
+        && (
+          !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          || !('roomCode' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+        );
+
+      allow update: if false;
+
+      allow delete: if isOwner(existing().ownerId)
+        && isValidRoomCode(roomCode)
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     // --- Collection: /users/{userId} ---
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
@@ -163,6 +236,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && getAfter(/databases/$(database)/documents/system/profileRegistry).data.profileCount <= 10
+        && getAfter(/databases/$(database)/documents/roomCodes/$(incoming().roomCode)).data.ownerId == request.auth.uid
         && (
           (
             !exists(/databases/$(database)/documents/system/profileRegistry)
@@ -182,13 +256,68 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'avatarUrl', 'updatedAt']);
+        && (
+          // Action: Edit profile fields (roomCode stays permanently locked)
+          (
+            'roomCode' in existing()
+            && incoming().roomCode == existing().roomCode
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'avatarUrl', 'updatedAt'])
+          )
+          ||
+          // Action: One-time assignment of permanent roomCode for legacy profiles
+          (
+            !('roomCode' in existing())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['roomCode', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/roomCodes/$(incoming().roomCode)).data.ownerId == request.auth.uid
+          )
+        );
 
       allow delete: if isOwner(userId)
         && isValidId(userId)
         && exists(/databases/$(database)/documents/system/profileRegistry)
         && getAfter(/databases/$(database)/documents/system/profileRegistry).data.profileCount
-          == get(/databases/$(database)/documents/system/profileRegistry).data.profileCount - 1;
+          == get(/databases/$(database)/documents/system/profileRegistry).data.profileCount - 1
+        && (
+          !('roomCode' in existing())
+          || !existsAfter(/databases/$(database)/documents/roomCodes/$(existing().roomCode))
+        );
+
+      // --- Subcollection: /users/{userId}/roomState/{stateId} ---
+      match /roomState/{stateId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(stateId)
+          && stateId == 'current'
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(stateId)
+          && stateId == 'current'
+          && isValidRoomState(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.roomCode == incoming().roomCode;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(stateId)
+          && stateId == 'current'
+          && isValidRoomState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().roomCode == existing().roomCode
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['settings', 'queue', 'deckAPlaylist', 'deckBPlaylist', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(stateId)
+          && stateId == 'current'
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
 
       // --- Subcollection: /users/{userId}/playlists/{playlistId} ---
       match /playlists/{playlistId} {

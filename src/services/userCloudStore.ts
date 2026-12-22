@@ -22,7 +22,9 @@ import {
   OperationType,
 } from '../firebase';
 import type {
+  CloudRoomState,
   GenreId,
+  RoomSettings,
   SavedPlaylist,
   TrackItem,
   UserCustomCrate,
@@ -118,6 +120,72 @@ export async function getCloudProfileCount(): Promise<number | null> {
   }
 }
 
+const ROOM_CODE_REGEX = /^[0-9]{4}$/;
+
+function generateCandidateRoomCodes(uid: string): string[] {
+  // Primary deterministic 4-digit code derived from UID (1000-9999)
+  let hash = 2166136261;
+  for (let i = 0; i < uid.length; i++) {
+    hash ^= uid.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const primary = String(1000 + (Math.abs(hash) % 9000));
+  const candidates: string[] = [primary];
+  const seen = new Set<string>(candidates);
+  while (candidates.length < 6) {
+    const next = String(1000 + Math.floor(Math.random() * 9000));
+    if (!seen.has(next)) {
+      seen.add(next);
+      candidates.push(next);
+    }
+  }
+  return candidates;
+}
+
+async function assignPermanentRoomCodeForExistingUser(
+  uid: string
+): Promise<string> {
+  const userRef = doc(db, 'users', uid);
+  const candidates = generateCandidateRoomCodes(uid);
+
+  return runTransaction(db, async (tx) => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists()) {
+      throw new Error('Profile document not found.');
+    }
+    const existingCode = String(userSnap.data().roomCode ?? '');
+    if (ROOM_CODE_REGEX.test(existingCode)) {
+      return existingCode;
+    }
+
+    const candidateRefs = candidates.map((code) => ({
+      code,
+      ref: doc(db, 'roomCodes', code),
+    }));
+    const candidateSnaps = await Promise.all(
+      candidateRefs.map((entry) => tx.get(entry.ref))
+    );
+
+    const availableIdx = candidateSnaps.findIndex((s) => !s.exists());
+    if (availableIdx === -1) {
+      throw new Error('Could not reserve a unique room code. Please try again.');
+    }
+
+    const chosen = candidateRefs[availableIdx];
+    tx.set(chosen.ref, {
+      roomCode: chosen.code,
+      ownerId: uid,
+      createdAt: serverTimestamp(),
+    });
+    tx.update(userRef, {
+      roomCode: chosen.code,
+      updatedAt: serverTimestamp(),
+    });
+
+    return chosen.code;
+  });
+}
+
 export async function fetchOrProvisionUserProfile(
   user: User
 ): Promise<{ profile: UserProfile; profileCount: number }> {
@@ -130,6 +198,10 @@ export async function fetchOrProvisionUserProfile(
     const existingSnap = await getDoc(userRef);
     if (existingSnap.exists()) {
       const data = existingSnap.data();
+      let roomCode = String(data.roomCode ?? '');
+      if (!ROOM_CODE_REGEX.test(roomCode)) {
+        roomCode = await assignPermanentRoomCodeForExistingUser(uid);
+      }
       const count = (await getCloudProfileCount()) ?? 1;
       return {
         profile: {
@@ -141,6 +213,7 @@ export async function fetchOrProvisionUserProfile(
             ) || 'Selector DJ',
           bio: String(data.bio ?? '').slice(0, 180),
           avatarUrl: clampAvatar(String(data.avatarUrl ?? '')),
+          roomCode,
           updatedAt: toMillis(data.updatedAt),
           email: user.email,
           isAuthenticated: true,
@@ -157,22 +230,41 @@ export async function fetchOrProvisionUserProfile(
       .trim()
       .slice(0, 40) || 'Selector DJ';
   const initialAvatar = clampAvatar(user.photoURL);
+  const candidates = generateCandidateRoomCodes(uid);
 
   try {
-    const resultCount = await runTransaction(db, async (tx) => {
+    const txResult = await runTransaction(db, async (tx) => {
       const snap = await tx.get(userRef);
       const regSnap = await tx.get(registryRef);
+      const candidateRefs = candidates.map((code) => ({
+        code,
+        ref: doc(db, 'roomCodes', code),
+      }));
+      const candidateSnaps = await Promise.all(
+        candidateRefs.map((entry) => tx.get(entry.ref))
+      );
+
       const currentCount = regSnap.exists()
         ? Number(regSnap.data().profileCount ?? 0)
         : 0;
 
       if (snap.exists()) {
-        return currentCount;
+        const existingCode = String(snap.data().roomCode ?? '');
+        return {
+          count: currentCount,
+          roomCode: ROOM_CODE_REGEX.test(existingCode) ? existingCode : '',
+        };
       }
 
       if (currentCount >= MAX_CLOUD_PROFILES) {
         throw new ProfileCapReachedError();
       }
+
+      const availableIdx = candidateSnaps.findIndex((s) => !s.exists());
+      if (availableIdx === -1) {
+        throw new Error('Could not assign a unique room code. Please retry sign-in.');
+      }
+      const chosen = candidateRefs[availableIdx];
 
       const nextCount = currentCount + 1;
       if (!regSnap.exists()) {
@@ -187,17 +279,28 @@ export async function fetchOrProvisionUserProfile(
         });
       }
 
+      tx.set(chosen.ref, {
+        roomCode: chosen.code,
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+      });
+
       tx.set(userRef, {
         uid,
         displayName: initialName,
         bio: DEFAULT_BIO,
         avatarUrl: initialAvatar,
+        roomCode: chosen.code,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
 
-      return nextCount;
+      return { count: nextCount, roomCode: chosen.code };
     });
+
+    const finalRoomCode = ROOM_CODE_REGEX.test(txResult.roomCode)
+      ? txResult.roomCode
+      : await assignPermanentRoomCodeForExistingUser(uid);
 
     return {
       profile: {
@@ -205,11 +308,12 @@ export async function fetchOrProvisionUserProfile(
         displayName: initialName,
         bio: DEFAULT_BIO,
         avatarUrl: initialAvatar,
+        roomCode: finalRoomCode,
         updatedAt: Date.now(),
         email: user.email,
         isAuthenticated: true,
       },
-      profileCount: resultCount,
+      profileCount: txResult.count,
     };
   } catch (err) {
     if (err instanceof ProfileCapReachedError) {
@@ -222,6 +326,7 @@ export async function fetchOrProvisionUserProfile(
 export async function updateCloudProfile(
   uid: string,
   email: string | null,
+  roomCode: string | undefined,
   updates: { displayName: string; bio: string; avatarUrl: string }
 ): Promise<UserProfile> {
   const path = `users/${uid}`;
@@ -247,6 +352,7 @@ export async function updateCloudProfile(
       displayName,
       bio,
       avatarUrl,
+      roomCode,
       updatedAt: Date.now(),
       email,
       isAuthenticated: true,
@@ -259,6 +365,7 @@ export async function updateCloudProfile(
 export async function deleteCloudProfile(uid: string): Promise<void> {
   const playlistsPath = `users/${uid}/playlists`;
   const cratesPath = `users/${uid}/crates`;
+  const roomStatePath = `users/${uid}/roomState/current`;
   const userPath = `users/${uid}`;
 
   try {
@@ -275,12 +382,13 @@ export async function deleteCloudProfile(uid: string): Promise<void> {
       ),
     ]);
 
-    if (!pSnap.empty || !cSnap.empty) {
-      const batch = writeBatch(db);
-      pSnap.docs.forEach((d) => batch.delete(d.ref));
-      cSnap.docs.forEach((d) => batch.delete(d.ref));
-      await batch.commit();
-    }
+    const batch = writeBatch(db);
+    pSnap.docs.forEach((d) => batch.delete(d.ref));
+    cSnap.docs.forEach((d) => batch.delete(d.ref));
+    batch.delete(doc(db, roomStatePath));
+    await batch.commit().catch(() => {
+      // Ignore if roomState/current does not exist
+    });
 
     const userRef = doc(db, 'users', uid);
     const registryRef = doc(db, 'system', 'profileRegistry');
@@ -289,6 +397,12 @@ export async function deleteCloudProfile(uid: string): Promise<void> {
       const userSnap = await tx.get(userRef);
       if (!userSnap.exists()) return;
       const regSnap = await tx.get(registryRef);
+      const userRoomCode = String(userSnap.data().roomCode ?? '');
+      const roomCodeRef = ROOM_CODE_REGEX.test(userRoomCode)
+        ? doc(db, 'roomCodes', userRoomCode)
+        : null;
+      const roomCodeSnap = roomCodeRef ? await tx.get(roomCodeRef) : null;
+
       const currentCount = regSnap.exists()
         ? Number(regSnap.data().profileCount ?? 1)
         : 1;
@@ -299,10 +413,111 @@ export async function deleteCloudProfile(uid: string): Promise<void> {
           updatedAt: serverTimestamp(),
         });
       }
+      if (roomCodeRef && roomCodeSnap?.exists()) {
+        tx.delete(roomCodeRef);
+      }
       tx.delete(userRef);
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, userPath);
+  }
+}
+
+function sanitizeRoomSettings(raw: Partial<RoomSettings> | undefined): RoomSettings {
+  const rawFade = Number(raw?.crossfadeSec ?? 5);
+  const safeFade = Number.isFinite(rawFade)
+    ? Math.max(1, Math.min(15, rawFade))
+    : 5;
+  const rawGenre = String(raw?.activeGenre ?? 'bollywood-punjabi')
+    .trim()
+    .slice(0, 64);
+  return {
+    hookOnlyMode: Boolean(raw?.hookOnlyMode ?? true),
+    autoDjEnabled: Boolean(raw?.autoDjEnabled ?? true),
+    crossfadeSec: safeFade,
+    guestRequestsLocked: Boolean(raw?.guestRequestsLocked ?? false),
+    activeGenre: (rawGenre || 'bollywood-punjabi') as GenreId,
+  };
+}
+
+export async function loadCloudRoomState(
+  uid: string
+): Promise<CloudRoomState | null> {
+  const path = `users/${uid}/roomState/current`;
+  try {
+    const snap = await getDoc(doc(db, path));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    const code = String(data.roomCode ?? '');
+    if (!ROOM_CODE_REGEX.test(code)) return null;
+    return {
+      ownerId: String(data.ownerId || uid),
+      roomCode: code,
+      settings: sanitizeRoomSettings(data.settings as Partial<RoomSettings>),
+      queue: Array.isArray(data.queue) ? (data.queue as TrackItem[]) : [],
+      deckAPlaylist: Array.isArray(data.deckAPlaylist)
+        ? (data.deckAPlaylist as TrackItem[])
+        : [],
+      deckBPlaylist: Array.isArray(data.deckBPlaylist)
+        ? (data.deckBPlaylist as TrackItem[])
+        : [],
+      updatedAt: toMillis(data.updatedAt),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function saveCloudRoomState(
+  uid: string,
+  roomCode: string,
+  input: {
+    settings: RoomSettings;
+    queue: TrackItem[];
+    deckAPlaylist: TrackItem[];
+    deckBPlaylist: TrackItem[];
+  }
+): Promise<void> {
+  if (!ROOM_CODE_REGEX.test(roomCode)) return;
+  const path = `users/${uid}/roomState/current`;
+  const ref = doc(db, path);
+  const cleanQueue = input.queue
+    .slice(0, 50)
+    .map((t, idx) => sanitizeTrackForFirestore(t, idx, 'custom'))
+    .filter((t): t is TrackItem => t !== null);
+  const cleanDeckA = input.deckAPlaylist
+    .slice(0, 50)
+    .map((t, idx) => sanitizeTrackForFirestore(t, idx, 'custom'))
+    .filter((t): t is TrackItem => t !== null);
+  const cleanDeckB = input.deckBPlaylist
+    .slice(0, 50)
+    .map((t, idx) => sanitizeTrackForFirestore(t, idx, 'custom'))
+    .filter((t): t is TrackItem => t !== null);
+  const cleanSettings = sanitizeRoomSettings(input.settings);
+
+  try {
+    const existing = await getDoc(ref);
+    if (existing.exists()) {
+      await updateDoc(ref, {
+        settings: cleanSettings,
+        queue: cleanQueue,
+        deckAPlaylist: cleanDeckA,
+        deckBPlaylist: cleanDeckB,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        ownerId: uid,
+        roomCode,
+        settings: cleanSettings,
+        queue: cleanQueue,
+        deckAPlaylist: cleanDeckA,
+        deckBPlaylist: cleanDeckB,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 

@@ -159,6 +159,7 @@ export default function App() {
     reactions,
     createFreshRoom,
     joinRoomCode,
+    ensureProfileRoom,
     addTrackToQueue,
     voteTrack,
     addWeight,
@@ -182,12 +183,15 @@ export default function App() {
     profile,
     playlists,
     customCrates,
+    cloudRoomState,
+    roomStateReady,
     isSavingProfile,
     isSavingPlaylist,
     signInWithGoogle,
     signOutAccount,
     deleteAccount,
     saveProfile,
+    persistRoomState,
     savePlaylist,
     renamePlaylist,
     deletePlaylist,
@@ -196,6 +200,154 @@ export default function App() {
     deleteCustomCrate,
     deleteTrackFromCustomCrate,
   } = useUserProfile(clientId);
+
+  const hydratedUidRef = useRef<string | null>(null);
+  const lastSyncedSnapshotRef = useRef<string>('');
+
+  // Automatically open the signed-in user's permanent unique room and hydrate saved deck lists once per login
+  useEffect(() => {
+    if (isGuestUrlMode) return;
+    if (!isAuthenticated || !profile.roomCode || !roomStateReady) {
+      if (!isAuthenticated) {
+        hydratedUidRef.current = null;
+        lastSyncedSnapshotRef.current = '';
+      }
+      return;
+    }
+    if (hydratedUidRef.current === profile.clientId) return;
+    hydratedUidRef.current = profile.clientId;
+
+    const cleanCloudDeckA = (cloudRoomState?.deckAPlaylist ?? []).filter(
+      (t) => t && !REMOVED_TRACK_YOUTUBE_IDS.has(t.youtubeId)
+    );
+    const cleanCloudDeckB = (cloudRoomState?.deckBPlaylist ?? []).filter(
+      (t) => t && !REMOVED_TRACK_YOUTUBE_IDS.has(t.youtubeId)
+    );
+    const cleanCloudQueue = (cloudRoomState?.queue ?? []).filter(
+      (t) => t && !REMOVED_TRACK_YOUTUBE_IDS.has(t.youtubeId)
+    );
+
+    if (cleanCloudDeckA.length > 0) {
+      deckAIndexRef.current = 0;
+      setDeckAPlaylist(cleanCloudDeckA);
+    }
+    if (cleanCloudDeckB.length > 0) {
+      deckBIndexRef.current = 0;
+      setDeckBPlaylist(cleanCloudDeckB);
+    }
+
+    if (cloudRoomState) {
+      const nextSnapshot = JSON.stringify({
+        settings: cloudRoomState.settings,
+        queue: cleanCloudQueue.map((t) => ({
+          id: t.id,
+          youtubeId: t.youtubeId,
+          hookStartSec: t.hookStartSec,
+          hookEndSec: t.hookEndSec,
+        })),
+        deckAPlaylist: (cleanCloudDeckA.length > 0 ? cleanCloudDeckA : deckAPlaylist).map(
+          (t) => ({
+            id: t.id,
+            youtubeId: t.youtubeId,
+            hookStartSec: t.hookStartSec,
+            hookEndSec: t.hookEndSec,
+          })
+        ),
+        deckBPlaylist: (cleanCloudDeckB.length > 0 ? cleanCloudDeckB : deckBPlaylist).map(
+          (t) => ({
+            id: t.id,
+            youtubeId: t.youtubeId,
+            hookStartSec: t.hookStartSec,
+            hookEndSec: t.hookEndSec,
+          })
+        ),
+      });
+      lastSyncedSnapshotRef.current = nextSnapshot;
+    } else {
+      lastSyncedSnapshotRef.current = '';
+    }
+
+    void ensureProfileRoom(
+      profile.roomCode,
+      cloudRoomState
+        ? {
+            settings: cloudRoomState.settings,
+            queue: cleanCloudQueue,
+          }
+        : undefined
+    );
+  }, [
+    cloudRoomState,
+    deckAPlaylist,
+    deckBPlaylist,
+    ensureProfileRoom,
+    isAuthenticated,
+    isGuestUrlMode,
+    profile.clientId,
+    profile.roomCode,
+    roomStateReady,
+  ]);
+
+  // Debounce-sync room settings, queue, and deck playlists back to Firestore whenever they change
+  useEffect(() => {
+    if (isGuestUrlMode) return;
+    if (
+      !isAuthenticated ||
+      !profile.roomCode ||
+      !roomStateReady ||
+      hydratedUidRef.current !== profile.clientId ||
+      !room ||
+      room.code !== profile.roomCode
+    ) {
+      return;
+    }
+
+    const snapshot = JSON.stringify({
+      settings: room.settings,
+      queue: room.queue.map((t) => ({
+        id: t.id,
+        youtubeId: t.youtubeId,
+        hookStartSec: t.hookStartSec,
+        hookEndSec: t.hookEndSec,
+      })),
+      deckAPlaylist: deckAPlaylist.map((t) => ({
+        id: t.id,
+        youtubeId: t.youtubeId,
+        hookStartSec: t.hookStartSec,
+        hookEndSec: t.hookEndSec,
+      })),
+      deckBPlaylist: deckBPlaylist.map((t) => ({
+        id: t.id,
+        youtubeId: t.youtubeId,
+        hookStartSec: t.hookStartSec,
+        hookEndSec: t.hookEndSec,
+      })),
+    });
+
+    if (snapshot === lastSyncedSnapshotRef.current) return;
+
+    const timer = setTimeout(() => {
+      lastSyncedSnapshotRef.current = snapshot;
+      void persistRoomState({
+        settings: room.settings,
+        queue: room.queue,
+        deckAPlaylist,
+        deckBPlaylist,
+      });
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [
+    deckAPlaylist,
+    deckBPlaylist,
+    isAuthenticated,
+    isGuestUrlMode,
+    persistRoomState,
+    profile.clientId,
+    profile.roomCode,
+    room,
+    roomStateReady,
+  ]);
 
   const handleDashboardSignIn = useCallback(async () => {
     const res = await signInWithGoogle();
@@ -663,6 +815,7 @@ export default function App() {
                 clientId={clientId}
                 isHost={isHost}
                 activeDeck={engine.activeDeck}
+                permanentRoomCode={isAuthenticated ? profile.roomCode : undefined}
                 onVote={voteTrack}
                 onAddWeight={addWeight}
                 onReorder={reorderQueue}
@@ -680,6 +833,20 @@ export default function App() {
                 onJoinRoom={(code) => {
                   joinRoomCode(code, 'host').then((ok) => {
                     if (ok) showToast(`Joined party room ${code.toUpperCase()}`);
+                  });
+                }}
+                onReturnToMyRoom={() => {
+                  if (!profile.roomCode) return;
+                  void ensureProfileRoom(
+                    profile.roomCode,
+                    cloudRoomState
+                      ? {
+                          settings: cloudRoomState.settings,
+                          queue: cloudRoomState.queue,
+                        }
+                      : undefined
+                  ).then((ok) => {
+                    if (ok) showToast(`Returned to your permanent Room ${profile.roomCode}`);
                   });
                 }}
                 onCreateRoom={() => {

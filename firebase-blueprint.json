@@ -17,9 +17,36 @@
       },
       "required": ["profileCount", "updatedAt"]
     },
+    "RoomCodeReservation": {
+      "title": "RoomCodeReservation",
+      "description": "Unique 4-digit room code reservation permanently locked to a single authenticated DJ profile.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "description": "Unique 4-digit numeric room code.",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Authentication UID that permanently owns this room code.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room code was permanently assigned."
+        }
+      },
+      "required": ["roomCode", "ownerId", "createdAt"]
+    },
     "UserProfile": {
       "title": "UserProfile",
-      "description": "DJ profile identity synced across devices via Google OAuth.",
+      "description": "DJ profile identity synced across devices via Google OAuth with a permanent unique room code.",
       "type": "object",
       "properties": {
         "uid": {
@@ -47,6 +74,13 @@
           "minLength": 0,
           "maxLength": 120000
         },
+        "roomCode": {
+          "type": "string",
+          "description": "Permanent unique 4-digit room code bound to this profile across all devices.",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -58,7 +92,50 @@
           "description": "Server timestamp when profile was last updated."
         }
       },
-      "required": ["uid", "displayName", "bio", "avatarUrl", "createdAt", "updatedAt"]
+      "required": ["uid", "displayName", "bio", "avatarUrl", "roomCode", "createdAt", "updatedAt"]
+    },
+    "UserRoomState": {
+      "title": "UserRoomState",
+      "description": "Persistent live queue, deck playlists, and mixer settings tied to the owner's permanent room code.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Authentication UID of the room owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomCode": {
+          "type": "string",
+          "description": "Permanent 4-digit room code matching the user profile.",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "settings": {
+          "type": "object",
+          "description": "Room mixer settings (hookOnlyMode, autoDjEnabled, crossfadeSec, guestRequestsLocked, activeGenre)."
+        },
+        "queue": {
+          "type": "array",
+          "description": "Live upcoming request queue tracks (0 to 50 tracks)."
+        },
+        "deckAPlaylist": {
+          "type": "array",
+          "description": "Deck A rotation playlist (0 to 50 tracks)."
+        },
+        "deckBPlaylist": {
+          "type": "array",
+          "description": "Deck B rotation playlist (0 to 50 tracks)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last room state snapshot."
+        }
+      },
+      "required": ["ownerId", "roomCode", "settings", "queue", "deckAPlaylist", "deckBPlaylist", "updatedAt"]
     },
     "SavedPlaylist": {
       "title": "SavedPlaylist",
@@ -148,9 +225,17 @@
       "schema": { "$ref": "#/entities/ProfileRegistry" },
       "description": "Singleton counter enforcing the maximum of 10 registered cloud profiles."
     },
+    "/roomCodes/{roomCode}": {
+      "schema": { "$ref": "#/entities/RoomCodeReservation" },
+      "description": "Atomic uniqueness index locking each 4-digit room code to a single user profile."
+    },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Owner-only DJ profile documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/roomState/{stateId}": {
+      "schema": { "$ref": "#/entities/UserRoomState" },
+      "description": "Persistent live room queue, deck playlists, and mixer settings for the user's permanent room."
     },
     "/users/{userId}/playlists/{playlistId}": {
       "schema": { "$ref": "#/entities/SavedPlaylist" },

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Disc3, Pause, Play, SkipForward, Tv, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Disc3, Pause, Play, SkipForward, Tv, X, ZoomIn } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ReactionBurst, TrackItem } from '../types/dj';
 import { formatGenreLabel, formatSeconds } from '../utils/time';
@@ -32,16 +32,26 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
   onClose,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [qrZoomOpen, setQrZoomOpen] = useState(false);
   const guestUrl = `${window.location.origin}/?room=${roomCode}&mode=guest`;
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setQrZoomOpen(false);
+      return;
+    }
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (qrZoomOpen) {
+          setQrZoomOpen(false);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, qrZoomOpen]);
 
   // 60fps Obsidian & 24k Gold Harmonic Canvas
   useEffect(() => {
@@ -346,8 +356,14 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
               )}
             </div>
 
-            <div className="liquid-glass-card flex items-center gap-3 rounded-2xl border border-[#C87D4B]/30 p-3 shrink-0">
-              <div className="rounded-lg bg-[#FAF6EC] p-1.5">
+            <button
+              type="button"
+              onClick={() => setQrZoomOpen(true)}
+              aria-label="Enlarge guest QR code"
+              title="Click to enlarge QR code"
+              className="liquid-glass-card group flex items-center gap-3 rounded-2xl border border-[#C87D4B]/30 p-3 shrink-0 text-left transition-all hover:border-[#E6A972] hover:bg-white/[0.06] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E6A972]/60"
+            >
+              <div className="rounded-lg bg-[#FAF6EC] p-1.5 transition-transform group-hover:scale-105">
                 <QRCodeSVG
                   value={guestUrl}
                   size={64}
@@ -362,11 +378,62 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
                 <p className="font-mono-tabular text-sm font-bold text-[#E6A972]">
                   {roomCode}
                 </p>
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] text-[#B0947E] group-hover:text-[#E6A972] transition-colors">
+                  <ZoomIn className="h-3 w-3" />
+                  <span>Tap to zoom</span>
+                </p>
               </div>
-            </div>
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Zoomed Guest QR Code Popup Modal */}
+      {qrZoomOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Zoomed Guest QR Code"
+          onClick={() => setQrZoomOpen(false)}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-6 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="liquid-glass-card relative flex w-full max-w-md flex-col items-center rounded-3xl border border-[#E6A972]/50 p-7 text-center shadow-[0_32px_96px_rgba(0,0,0,0.9)]"
+          >
+            <button
+              type="button"
+              onClick={() => setQrZoomOpen(false)}
+              aria-label="Close zoomed QR code"
+              className="liquid-glass-btn absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#C87D4B]/35 text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <p className="font-mono-tabular text-xs font-semibold tracking-widest text-[#E6A972]">
+              SCAN TO REQUEST &amp; VOTE
+            </p>
+            <h2 className="mt-1 font-display text-3xl font-bold text-[#FAF6EC]">
+              ROOM {roomCode}
+            </h2>
+
+            <div className="mt-6 rounded-2xl bg-[#FAF6EC] p-5 shadow-xl">
+              <QRCodeSVG
+                value={guestUrl}
+                size={360}
+                level="M"
+                bgColor="#FAF6EC"
+                fgColor="#050505"
+                className="h-auto w-[min(70vw,360px)] max-w-full"
+              />
+            </div>
+
+            <p className="mt-5 max-w-sm break-all font-mono-tabular text-xs text-[#B0947E]">
+              {guestUrl}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Live Crowd Reaction Bursts */}
       {reactions.length > 0 && (

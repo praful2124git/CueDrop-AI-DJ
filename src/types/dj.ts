@@ -98,8 +98,19 @@ export interface UserProfile {
   bio: string;
   avatarUrl: string;
   updatedAt: number;
+  roomCode?: string;
   email?: string | null;
   isAuthenticated?: boolean;
+}
+
+export interface CloudRoomState {
+  ownerId: string;
+  roomCode: string;
+  settings: RoomSettings;
+  queue: TrackItem[];
+  deckAPlaylist: TrackItem[];
+  deckBPlaylist: TrackItem[];
+  updatedAt: number;
 }
 
 export interface SavedPlaylist {

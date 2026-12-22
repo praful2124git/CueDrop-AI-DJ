@@ -10,6 +10,7 @@ import {
   Play,
   Plus,
   QrCode,
+  ShieldCheck,
   Trash2,
   Unlock,
   Users,
@@ -23,6 +24,7 @@ interface GuestQueuePanelProps {
   clientId: string;
   isHost: boolean;
   activeDeck: DeckId;
+  permanentRoomCode?: string;
   onVote: (trackId: string) => void;
   onAddWeight: (trackId: string, delta?: number) => void;
   onReorder: (orderedIds: string[]) => void;
@@ -32,6 +34,7 @@ interface GuestQueuePanelProps {
   onSendToDeck: (deckId: DeckId, track: TrackItem) => void;
   onToggleLockRequests: () => void;
   onJoinRoom: (code: string) => void;
+  onReturnToMyRoom?: () => void;
   onCreateRoom: () => void;
   onSaveQueueAsPlaylist?: () => void;
 }
@@ -71,6 +74,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
   clientId,
   isHost,
   activeDeck,
+  permanentRoomCode,
   onVote,
   onAddWeight,
   onReorder,
@@ -80,6 +84,7 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
   onSendToDeck,
   onToggleLockRequests,
   onJoinRoom,
+  onReturnToMyRoom,
   onCreateRoom,
   onSaveQueueAsPlaylist,
 }) => {
@@ -146,6 +151,15 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
             <span className="font-mono-tabular text-sm font-semibold text-[#E6A972]">
               Room {room.code}
             </span>
+            {permanentRoomCode && permanentRoomCode === room.code && (
+              <span
+                title="Permanently linked to your Google profile across all devices"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#E6A972]/90"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[#E6A972]" />
+                <span>Permanent</span>
+              </span>
+            )}
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#B0947E]">
             <Users className="h-3.5 w-3.5" />
@@ -238,8 +252,11 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
               <p className="font-display text-base font-semibold text-[#FAF6EC]">
                 Scan to request &amp; upvote tracks
               </p>
-              <p className="mt-1 font-mono-tabular text-xs text-[#E6A972]">
-                Room Code: {room.code}
+              <p className="mt-1 font-mono-tabular text-xs text-[#E6A972] flex items-center gap-1.5">
+                <span>Room Code: {room.code}</span>
+                {permanentRoomCode && permanentRoomCode === room.code && (
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#E6A972]" aria-label="Permanent profile room" />
+                )}
               </p>
               <p className="mt-1 text-xs text-[#B0947E] max-w-xs break-all">
                 {guestInviteUrl}
@@ -269,13 +286,30 @@ export const GuestQueuePanel: React.FC<GuestQueuePanelProps> = ({
                 Join
               </button>
             </form>
-            <button
-              type="button"
-              onClick={onCreateRoom}
-              className="text-left text-xs text-[#B0947E] hover:text-[#E6A972] underline underline-offset-4 cursor-pointer"
-            >
-              Generate new 4-digit room
-            </button>
+            {permanentRoomCode ? (
+              room.code === permanentRoomCode ? (
+                <p className="flex items-center gap-1.5 text-left text-[11px] text-[#B0947E]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#E6A972]" />
+                  <span>Locked to your profile across all devices</span>
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onReturnToMyRoom}
+                  className="text-left text-xs text-[#E6A972] hover:text-[#FAF6EC] underline underline-offset-4 cursor-pointer"
+                >
+                  Return to My Room ({permanentRoomCode})
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={onCreateRoom}
+                className="text-left text-xs text-[#B0947E] hover:text-[#E6A972] underline underline-offset-4 cursor-pointer"
+              >
+                Generate new 4-digit room
+              </button>
+            )}
           </div>
         </div>
       )}

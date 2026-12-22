@@ -15,13 +15,17 @@ import {
   fetchOrProvisionUserProfile,
   loadCloudCrates,
   loadCloudPlaylists,
+  loadCloudRoomState,
   ProfileCapReachedError,
   sanitizeTrackForFirestore,
+  saveCloudRoomState,
   updateCloudCrateTracks,
   updateCloudPlaylist,
   updateCloudProfile,
 } from '../services/userCloudStore';
 import type {
+  CloudRoomState,
+  RoomSettings,
   SavedPlaylist,
   TrackItem,
   UserCustomCrate,
@@ -73,6 +77,8 @@ export function useUserProfile(clientId: string) {
   );
   const [playlists, setPlaylists] = useState<SavedPlaylist[]>([]);
   const [customCrates, setCustomCrates] = useState<UserCustomCrate[]>([]);
+  const [cloudRoomState, setCloudRoomState] = useState<CloudRoomState | null>(null);
+  const [roomStateReady, setRoomStateReady] = useState(false);
 
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isSavingPlaylist, setIsSavingPlaylist] = useState(false);
@@ -87,6 +93,8 @@ export function useUserProfile(clientId: string) {
         setProfile(makeSignedOutProfile(clientId));
         setPlaylists([]);
         setCustomCrates([]);
+        setCloudRoomState(null);
+        setRoomStateReady(false);
         setCloudProfileCount(null);
         setAuthReady(true);
         return;
@@ -94,13 +102,19 @@ export function useUserProfile(clientId: string) {
 
       setIsAuthBusy(true);
       setAuthError(null);
+      setRoomStateReady(false);
       try {
-        const [{ profile: cloudProfile, profileCount }, cloudPlaylists, cloudCrates] =
-          await Promise.all([
-            fetchOrProvisionUserProfile(user),
-            loadCloudPlaylists(user.uid).catch(() => [] as SavedPlaylist[]),
-            loadCloudCrates(user.uid).catch(() => [] as UserCustomCrate[]),
-          ]);
+        const [
+          { profile: cloudProfile, profileCount },
+          cloudPlaylists,
+          cloudCrates,
+          loadedRoomState,
+        ] = await Promise.all([
+          fetchOrProvisionUserProfile(user),
+          loadCloudPlaylists(user.uid).catch(() => [] as SavedPlaylist[]),
+          loadCloudCrates(user.uid).catch(() => [] as UserCustomCrate[]),
+          loadCloudRoomState(user.uid).catch(() => null),
+        ]);
 
         if (!active) return;
         setFirebaseUser(user);
@@ -108,6 +122,8 @@ export function useUserProfile(clientId: string) {
         setCloudProfileCount(profileCount);
         setPlaylists(cloudPlaylists);
         setCustomCrates(cloudCrates);
+        setCloudRoomState(loadedRoomState);
+        setRoomStateReady(true);
       } catch (err) {
         if (!active) return;
         if (err instanceof ProfileCapReachedError) {
@@ -125,6 +141,8 @@ export function useUserProfile(clientId: string) {
         setProfile(makeSignedOutProfile(clientId));
         setPlaylists([]);
         setCustomCrates([]);
+        setCloudRoomState(null);
+        setRoomStateReady(false);
       } finally {
         if (active) {
           setIsAuthBusy(false);
@@ -179,6 +197,8 @@ export function useUserProfile(clientId: string) {
       setProfile(makeSignedOutProfile(clientId));
       setPlaylists([]);
       setCustomCrates([]);
+      setCloudRoomState(null);
+      setRoomStateReady(false);
       setCloudProfileCount(null);
     } finally {
       setIsAuthBusy(false);
@@ -198,6 +218,8 @@ export function useUserProfile(clientId: string) {
       setProfile(makeSignedOutProfile(clientId));
       setPlaylists([]);
       setCustomCrates([]);
+      setCloudRoomState(null);
+      setRoomStateReady(false);
       setCloudProfileCount(null);
       return { ok: true as const };
     } catch (err) {
@@ -222,6 +244,7 @@ export function useUserProfile(clientId: string) {
         const updated = await updateCloudProfile(
           firebaseUser.uid,
           firebaseUser.email,
+          profile.roomCode,
           updates
         );
         setProfile(updated);
@@ -235,7 +258,27 @@ export function useUserProfile(clientId: string) {
         setIsSavingProfile(false);
       }
     },
-    [firebaseUser]
+    [firebaseUser, profile.roomCode]
+  );
+
+  const persistRoomState = useCallback(
+    async (input: {
+      settings: RoomSettings;
+      queue: TrackItem[];
+      deckAPlaylist: TrackItem[];
+      deckBPlaylist: TrackItem[];
+    }) => {
+      if (!firebaseUser || !profile.roomCode || !/^\d{4}$/.test(profile.roomCode)) {
+        return false;
+      }
+      try {
+        await saveCloudRoomState(firebaseUser.uid, profile.roomCode, input);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [firebaseUser, profile.roomCode]
   );
 
   const savePlaylist = useCallback(
@@ -447,6 +490,8 @@ export function useUserProfile(clientId: string) {
     profile,
     playlists,
     customCrates,
+    cloudRoomState,
+    roomStateReady,
     isSavingProfile,
     isSavingPlaylist,
     signInWithGoogle,
@@ -454,6 +499,7 @@ export function useUserProfile(clientId: string) {
     deleteAccount,
     clearAuthError: () => setAuthError(null),
     saveProfile,
+    persistRoomState,
     savePlaylist,
     renamePlaylist,
     deletePlaylist,

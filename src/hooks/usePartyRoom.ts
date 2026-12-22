@@ -208,6 +208,55 @@ export function usePartyRoom() {
     [connectWebSocket, updateUrlRoomParam]
   );
 
+  const ensureProfileRoom = useCallback(
+    async (
+      rawCode: string,
+      restoreState?: { settings?: RoomSettings; queue?: TrackItem[] }
+    ) => {
+      const code = rawCode.trim();
+      if (!/^\d{4}$/.test(code)) return false;
+      if (room?.code === code && hostSecretRef.current) {
+        updateUrlRoomParam(code, 'host');
+        localStorage.setItem(LAST_ROOM_KEY, code);
+        return true;
+      }
+      setIsLoading(true);
+      try {
+        const res = await fetch('/api/rooms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            preferredCode: code,
+            genre: restoreState?.settings?.activeGenre ?? 'bollywood-punjabi',
+            restoreState,
+          }),
+        });
+        if (!res.ok) throw new Error('Failed to open permanent profile room');
+        const data = (await res.json()) as {
+          room: PartyRoomState;
+          hostSecret: string;
+        };
+        saveHostSecret(data.room.code, data.hostSecret);
+        localStorage.setItem(LAST_ROOM_KEY, data.room.code);
+        hostSecretRef.current = data.hostSecret;
+        setHostSecret(data.hostSecret);
+        setRoom(data.room);
+        updateUrlRoomParam(data.room.code, 'host');
+        connectWebSocket(data.room.code, 'host');
+        return true;
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Unable to open your permanent room'
+        );
+        setTimeout(() => setErrorMsg(null), 4000);
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [connectWebSocket, room?.code, updateUrlRoomParam]
+  );
+
   // Bootstrap room on mount
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -496,6 +545,7 @@ export function usePartyRoom() {
     reactions,
     createFreshRoom,
     joinRoomCode,
+    ensureProfileRoom,
     addTrackToQueue,
     voteTrack,
     addWeight,
