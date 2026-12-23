@@ -166,13 +166,13 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
       {/* Top TV Bar */}
       <div className="relative z-10 flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <img
-              src="/assets/aistudio/image_2f6e878a.png"
+              src="/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png"
               alt="CueDrop logo"
-              className="h-9 w-9 rounded-full object-cover border border-[#C87D4B]/70"
+              className="h-12 w-12 object-contain mix-blend-lighten shrink-0"
             />
-            <span className="font-display text-2xl font-semibold text-[#FAF6EC]">
+            <span className="font-display text-base font-semibold leading-none tracking-tight text-[#FAF6EC]">
               CueDrop
             </span>
           </div>
@@ -257,9 +257,9 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
                   />
                 ) : (
                   <img
-                    src="/assets/aistudio/image_2f6e878a.png"
+                    src="/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png"
                     alt="CueDrop Emblem"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full bg-black object-contain p-2.5"
                   />
                 )}
                 <div className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#C87D4B] bg-[#050505]" />

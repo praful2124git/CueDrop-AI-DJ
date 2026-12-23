@@ -605,12 +605,16 @@ export default function App() {
     return (
       <div className="flex min-h-screen items-center justify-center text-[#FAF6EC]">
         <div className="liquid-glass-card flex flex-col items-center space-y-3 rounded-2xl border border-[#C87D4B]/32 px-10 py-8 text-center">
-          <img
-            src="/assets/aistudio/image_2f6e878a.png"
-            alt="CueDrop logo"
-            className="h-14 w-14 rounded-full object-cover border border-[#C87D4B]/60"
-          />
-          <p className="font-display text-3xl font-semibold">CueDrop</p>
+          <div className="inline-flex items-center gap-2.5">
+            <img
+              src="/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png"
+              alt="CueDrop logo"
+              className="h-20 w-20 object-contain mix-blend-lighten shrink-0"
+            />
+            <p className="font-display text-xl font-semibold leading-none tracking-tight">
+              CueDrop
+            </p>
+          </div>
           <p className="text-sm text-[#B0947E]">Warming up the turntables...</p>
         </div>
       </div>
@@ -622,13 +626,13 @@ export default function App() {
     return (
       <div className="min-h-screen px-4 py-6 text-[#FAF6EC]">
         <header className="mx-auto mb-6 flex max-w-2xl items-center justify-between border-b border-[#C87D4B]/20 pb-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <img
-              src="/assets/aistudio/image_2f6e878a.png"
+              src="/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png"
               alt="CueDrop logo"
-              className="h-8 w-8 rounded-full object-cover border border-[#C87D4B]/60"
+              className="h-11 w-11 object-contain mix-blend-lighten shrink-0"
             />
-            <span className="font-display text-2xl font-semibold text-[#FAF6EC]">
+            <span className="font-display text-base font-semibold leading-none tracking-tight text-[#FAF6EC]">
               CueDrop
             </span>
           </div>
@@ -1028,14 +1032,16 @@ export default function App() {
       <footer className="mt-10 border-t border-[#C87D4B]/20 bg-[#070605]/55 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 py-5 text-xs text-[#B0947E]">
           <div className="flex items-center gap-2.5">
-            <img
-              src="/assets/aistudio/image_2f6e878a.png"
-              alt="CueDrop logo"
-              className="h-6 w-6 rounded-full object-cover border border-[#C87D4B]/50"
-            />
-            <span className="font-display text-sm font-semibold text-[#FAF6EC]">
-              CueDrop
-            </span>
+            <div className="inline-flex items-center gap-1.5">
+              <img
+                src="/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png"
+                alt="CueDrop logo"
+                className="h-9 w-9 object-contain mix-blend-lighten shrink-0"
+              />
+              <span className="font-display text-xs font-semibold leading-none tracking-tight text-[#FAF6EC]">
+                CueDrop
+              </span>
+            </div>
             <span aria-hidden="true">·</span>
             <span>Automated Vinyl &amp; Hook Console</span>
           </div>

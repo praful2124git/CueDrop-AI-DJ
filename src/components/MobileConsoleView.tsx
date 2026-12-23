@@ -301,7 +301,7 @@ export const MobileConsoleView: React.FC<MobileConsoleViewProps> = ({
               <img
                 src={
                   activeTrack?.thumbnailUrl ||
-                  '/assets/aistudio/image_2f6e878a.png'
+                  '/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png'
                 }
                 alt={activeTrack?.title || 'CueDrop Vinyl'}
                 referrerPolicy="no-referrer"
@@ -572,7 +572,7 @@ export const MobileConsoleView: React.FC<MobileConsoleViewProps> = ({
                             const img = e.currentTarget;
                             if (!img.dataset.fallback) {
                               img.dataset.fallback = '1';
-                              img.src = '/assets/aistudio/image_2f6e878a.png';
+                              img.src = '/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png';
                             }
                           }}
                           className="mt-0.5 h-10 w-14 rounded-lg object-cover border border-[#C87D4B]/25 shrink-0"

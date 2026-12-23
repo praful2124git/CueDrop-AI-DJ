@@ -685,7 +685,7 @@ export async function createCloudCrate(
   const resolvedCover =
     rawCover ||
     initialTrack?.thumbnailUrl ||
-    '/assets/aistudio/image_2f6e878a.png';
+    '/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png';
   const tracks = initialTrack ? [initialTrack] : [];
   const path = `users/${uid}/crates/${crateId}`;
 

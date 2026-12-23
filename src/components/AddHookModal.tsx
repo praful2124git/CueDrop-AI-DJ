@@ -121,7 +121,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
   // Crate Creation / Target Selection
   const [crateMode, setCrateMode] = useState<'new' | 'existing'>('new');
   const [crateName, setCrateName] = useState('');
-  const [crateCover, setCrateCover] = useState('/assets/aistudio/image_2f6e878a.png');
+  const [crateCover, setCrateCover] = useState('/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png');
   const [hasCustomCover, setHasCustomCover] = useState(false);
   const [selectedCrateId, setSelectedCrateId] = useState('');
 
@@ -393,7 +393,7 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
         }
         savedCrate = await onCreateCustomCrate(
           cleanCrateName,
-          crateCover || payload.thumbnailUrl || '/assets/aistudio/image_2f6e878a.png',
+          crateCover || payload.thumbnailUrl || '/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png',
           payload
         );
       }

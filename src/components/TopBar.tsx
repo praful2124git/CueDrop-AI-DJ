@@ -47,7 +47,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#C87D4B]/20 bg-[#0B0806]/80 backdrop-blur-xl shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-6">
         {/* Zone 1: CueDrop Logo + Wordmark + Icon-only DJ Console / TV Visualizer toggle */}
         <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
           <button
@@ -56,14 +56,14 @@ export const TopBar: React.FC<TopBarProps> = ({
               onToggleTvMode(false);
               onSelectTab('console');
             }}
-            className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group rounded-xl px-1.5 py-1 hover:bg-white/[0.04]"
+            className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer group rounded-xl px-1 py-0.5 hover:bg-white/[0.04] transition-colors"
           >
             <img
-              src="/assets/aistudio/image_2f6e878a.png"
+              src="/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png"
               alt="CueDrop logo"
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover border border-[#C87D4B]/65 shadow-[0_0_12px_rgba(200,125,75,0.28)]"
+              className="h-11 w-11 sm:h-12 sm:w-12 object-contain mix-blend-lighten shrink-0"
             />
-            <span className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#FAF6EC] group-hover:text-[#E6A972] transition-colors">
+            <span className="font-display text-sm sm:text-base font-semibold leading-none tracking-tight text-[#FAF6EC] group-hover:text-[#E6A972] transition-colors">
               CueDrop
             </span>
           </button>

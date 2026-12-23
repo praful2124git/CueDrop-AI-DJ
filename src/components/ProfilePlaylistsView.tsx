@@ -856,7 +856,7 @@ export const ProfilePlaylistsView: React.FC<ProfilePlaylistsViewProps> = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <img
-                      src={crate.coverImage || '/assets/aistudio/image_2f6e878a.png'}
+                      src={crate.coverImage || '/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png'}
                       alt={crate.name}
                       referrerPolicy="no-referrer"
                       className="h-11 w-11 rounded-lg object-cover border border-[#C87D4B]/30 shrink-0"
