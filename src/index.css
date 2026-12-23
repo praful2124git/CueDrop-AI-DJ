@@ -15,8 +15,31 @@
     --border-hairline: rgba(230, 169, 114, 0.24);
   }
 
+  html,
   body {
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body {
+    position: relative;
+    min-height: 100dvh;
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-chassis);
+    color: var(--text-cream);
+  }
+
+  /* GPU-safe fixed gradient layer (prevents iOS Safari background-attachment: fixed bugs) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-color: var(--bg-chassis);
     background-image:
       radial-gradient(ellipse 65% 48% at 15% 8%, rgba(168, 92, 46, 0.14) 0%, transparent 65%),
@@ -28,8 +51,15 @@
         #120c09 48%,
         #080605 100%
       );
-    background-attachment: fixed;
-    color: var(--text-cream);
+  }
+
+  /* Prevent accidental iOS Safari zoom when focusing inputs on phones */
+  @media (max-width: 767px) {
+    input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 
   button {
@@ -346,21 +376,33 @@ input[type="range"].analog-fader::-moz-range-thumb {
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.85);
 }
 
-/* Subtle Brushed Copper Scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Hide scrollbars on all devices (Android, iOS, PC, Laptop, TV) while keeping smooth scrolling */
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-::-webkit-scrollbar-track {
-  background: rgba(5, 5, 5, 0.85);
+*::-webkit-scrollbar,
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-thumb {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(200, 125, 75, 0.32);
-  border-radius: 999px;
+/* Safe-area padding utilities for notched iOS & edge-to-edge Android displays */
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(230, 169, 114, 0.6);
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }

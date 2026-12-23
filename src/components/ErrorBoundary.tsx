@@ -38,7 +38,7 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center px-4 text-[#FAF6EC]">
+        <div className="flex min-h-dvh items-center justify-center px-4 text-[#FAF6EC] pt-safe pb-safe">
           <div className="liquid-glass-card max-w-md space-y-4 rounded-2xl border border-[#C87D4B]/40 p-7 text-center">
             <h1 className="font-display text-2xl font-semibold">
               CueDrop Sync Interrupted

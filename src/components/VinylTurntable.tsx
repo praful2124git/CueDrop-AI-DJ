@@ -54,7 +54,7 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
   return (
     <section
       aria-label={`Turntable Deck ${deckId}`}
-      className={`copper-bezel relative flex h-full flex-col justify-between rounded-2xl border p-5 transition-colors ${
+      className={`copper-bezel relative flex h-full flex-col justify-between rounded-2xl border p-4 sm:p-5 transition-colors ${
         isActiveDeck ? 'border-[#E6A972]/55' : 'border-[#C87D4B]/26'
       }`}
     >
@@ -135,7 +135,7 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
             showVideoMonitor ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         >
-          <div className="relative flex h-56 w-56 items-center justify-center rounded-full border-2 border-[#C87D4B]/45 bg-[#050505] shadow-[0_18px_45px_rgba(0,0,0,0.9),inset_0_0_20px_rgba(200, 125, 75,0.12)]">
+          <div className="relative flex h-44 w-44 sm:h-52 sm:w-52 xl:h-56 xl:w-56 items-center justify-center rounded-full border-2 border-[#C87D4B]/45 bg-[#050505] shadow-[0_18px_45px_rgba(0,0,0,0.9),inset_0_0_20px_rgba(200, 125, 75,0.12)]">
             <div
               className="absolute inset-1.5 rounded-full border border-dashed border-[#C87D4B]/35"
               aria-hidden="true"
@@ -143,7 +143,7 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
 
             {/* Spinning Vinyl Disc */}
             <div
-              className={`relative flex h-48 w-48 items-center justify-center rounded-full bg-[radial-gradient(circle_at_center,#1b1710_0%,#060504_32%,#15120c_34%,#050505_60%,#16130d_62%,#050505_100%)] border border-[#C87D4B]/15 ${
+              className={`relative flex h-36 w-36 sm:h-44 sm:w-44 xl:h-48 xl:w-48 items-center justify-center rounded-full bg-[radial-gradient(circle_at_center,#1b1710_0%,#060504_32%,#15120c_34%,#050505_60%,#16130d_62%,#050505_100%)] border border-[#C87D4B]/15 ${
                 runtime.isPlaying ? 'animate-vinyl-spin' : 'animate-vinyl-paused'
               }`}
             >

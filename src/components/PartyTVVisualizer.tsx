@@ -101,14 +101,20 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
 
-      const barWidth = Math.max(6, Math.floor((w - 120) / barCount) - 5);
-      const totalWidth = barCount * (barWidth + 5);
+      const activeBarCount = w < 520 ? 24 : w < 900 ? 38 : barCount;
+      const gap = w < 520 ? 4 : 5;
+      const horizontalPad = w < 520 ? 24 : 96;
+      const barWidth = Math.max(
+        3,
+        Math.floor((w - horizontalPad - gap * (activeBarCount - 1)) / activeBarCount)
+      );
+      const totalWidth = activeBarCount * barWidth + gap * (activeBarCount - 1);
       const startX = (w - totalWidth) / 2;
-      const baseY = h - 42;
-      const maxBarH = Math.min(145, h * 0.22);
+      const baseY = h - (h < 680 ? 18 : 34);
+      const maxBarH = Math.min(145, h * (h < 680 ? 0.14 : 0.2));
 
-      for (let i = 0; i < barCount; i++) {
-        const norm = i / barCount;
+      for (let i = 0; i < activeBarCount; i++) {
+        const norm = i / activeBarCount;
         const wave =
           Math.sin(time * 0.004 + i * 0.34) * 0.35 +
           Math.cos(time * 0.007 - i * 0.21) * 0.3 +
@@ -119,7 +125,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
         heights[i] += (target - heights[i]) * 0.18;
 
         const bh = heights[i] * maxBarH;
-        const x = startX + i * (barWidth + 5);
+        const x = startX + i * (barWidth + gap);
         const y = baseY - bh;
 
         const barGrad = ctx.createLinearGradient(x, baseY, x, y);
@@ -155,7 +161,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Party TV Visualizer Mode"
-      className="fixed inset-0 z-50 overflow-hidden bg-[#050505] text-[#FAF6EC]"
+      className="fixed inset-0 z-50 flex h-dvh w-full flex-col justify-between overflow-hidden bg-[#050505] text-[#FAF6EC] pt-safe pb-safe px-safe"
     >
       {/* Fullscreen Harmonic Canvas */}
       <canvas
@@ -164,22 +170,22 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
       />
 
       {/* Top TV Bar */}
-      <div className="relative z-10 flex items-center justify-between px-8 py-5">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
+      <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-4 lg:px-8">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <img
               src="/assets/aistudio/golden-ai-dj-logo-gpt-image-2-6-sunburst-ai-playground-891761_b559f235.png"
               alt="CueDrop logo"
-              className="h-12 w-12 object-contain mix-blend-lighten shrink-0"
+              className="h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12 object-contain mix-blend-lighten shrink-0"
             />
-            <span className="font-display text-base font-semibold leading-none tracking-tight text-[#FAF6EC]">
+            <span className="font-display text-xs sm:text-base font-semibold leading-none tracking-tight text-[#FAF6EC]">
               CueDrop
             </span>
           </div>
           <div
             role="group"
             aria-label="Switch between DJ Console and TV Visualizer"
-            className="liquid-glass-tabs inline-flex items-center gap-1 rounded-xl border border-[#C87D4B]/30 p-1"
+            className="liquid-glass-tabs inline-flex items-center gap-0.5 sm:gap-1 rounded-xl border border-[#C87D4B]/30 p-0.5 sm:p-1 shrink-0"
           >
             <button
               type="button"
@@ -187,67 +193,70 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
               title="DJ Console"
               aria-label="DJ Console"
               aria-pressed={false}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#B0947E] hover:text-[#FAF6EC] hover:bg-white/[0.06] transition-all cursor-pointer"
+              className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-[#B0947E] hover:text-[#FAF6EC] hover:bg-white/[0.06] transition-all cursor-pointer"
             >
-              <Disc3 className="h-4 w-4" />
+              <Disc3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
             <button
               type="button"
               title="TV Visualizer"
               aria-label="TV Visualizer"
               aria-pressed={true}
-              className="liquid-glass-tab-active inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-default"
+              className="liquid-glass-tab-active inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg cursor-default"
             >
-              <Tv className="h-4 w-4" />
+              <Tv className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
-          <span className="text-[#B0947E]" aria-hidden="true">
+          <span className="hidden sm:inline text-[#B0947E]" aria-hidden="true">
             ·
           </span>
-          <span className="font-mono-tabular text-sm text-[#E6A972]">
+          <span className="hidden sm:inline font-mono-tabular text-xs sm:text-sm text-[#E6A972] whitespace-nowrap">
             ROOM {roomCode}
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={onTogglePlay}
-            className="liquid-glass-btn inline-flex items-center gap-2 rounded-xl border border-[#C87D4B]/32 px-4 py-2 text-xs font-semibold text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            className="liquid-glass-btn inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border border-[#C87D4B]/32 px-2.5 py-2 sm:px-4 text-xs font-semibold text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
           >
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            <span>{isPlaying ? 'Pause' : 'Play'}</span>
+            <span className="hidden sm:inline">{isPlaying ? 'Pause' : 'Play'}</span>
           </button>
           <button
             type="button"
             onClick={onMixNow}
-            className="liquid-glass-btn inline-flex items-center gap-2 rounded-xl border border-[#C87D4B]/32 px-4 py-2 text-xs font-semibold text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
+            aria-label="Mix Next"
+            className="liquid-glass-btn inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border border-[#C87D4B]/32 px-2.5 py-2 sm:px-4 text-xs font-semibold text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
           >
             <SkipForward className="h-4 w-4 text-[#E6A972]" />
-            <span>Mix Next</span>
+            <span className="hidden sm:inline">Mix Next</span>
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/32 px-4 py-2 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
+            aria-label="Exit TV Mode"
+            className="liquid-glass-btn inline-flex items-center gap-1.5 rounded-xl border border-[#C87D4B]/32 px-2.5 py-2 sm:px-4 text-xs font-medium text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
           >
             <X className="h-4 w-4" />
-            <span>Exit TV Mode</span>
+            <span className="hidden md:inline">Exit TV Mode</span>
           </button>
         </div>
       </div>
 
       {/* Center TV Stage */}
-      <div className="relative z-10 mx-auto grid max-w-[1320px] grid-cols-1 items-center gap-12 px-8 pt-6 lg:grid-cols-12">
+      <div className="relative z-10 mx-auto grid w-full max-w-[1380px] 2xl:max-w-[1640px] flex-1 min-h-0 grid-cols-1 content-center items-center gap-4 px-4 pb-12 sm:gap-8 sm:px-8 sm:pb-16 lg:grid-cols-12 lg:gap-12">
         {/* Left: Oversized Spinning Vinyl */}
         <div className="flex justify-center lg:col-span-5">
-          <div className="relative flex h-72 w-72 sm:h-88 sm:w-88 items-center justify-center rounded-full border-4 border-[#C87D4B]/35 bg-[#050505] shadow-[0_24px_90px_rgba(0,0,0,0.95)]">
+          <div className="relative flex aspect-square h-[min(32dvh,15rem)] sm:h-[min(38dvh,20rem)] lg:h-[min(52dvh,23rem)] 2xl:h-[min(56dvh,27rem)] items-center justify-center rounded-full border-4 border-[#C87D4B]/35 bg-[#050505] shadow-[0_24px_90px_rgba(0,0,0,0.95)]">
             <div
-              className={`relative flex h-64 w-64 sm:h-80 sm:w-80 items-center justify-center rounded-full bg-[radial-gradient(circle_at_center,#1a1711_0%,#060504_35%,#14110b_37%,#050505_62%,#16130c_64%,#050505_100%)] border border-[#C87D4B]/20 ${
+              className={`relative flex aspect-square h-[88%] items-center justify-center rounded-full bg-[radial-gradient(circle_at_center,#1a1711_0%,#060504_35%,#14110b_37%,#050505_62%,#16130c_64%,#050505_100%)] border border-[#C87D4B]/20 ${
                 isPlaying ? 'animate-vinyl-spin' : 'animate-vinyl-paused'
               }`}
             >
-              <div className="relative h-28 w-28 sm:h-32 sm:w-32 overflow-hidden rounded-full border-2 border-[#C87D4B] bg-[#12100C]">
+              <div className="relative aspect-square h-[40%] overflow-hidden rounded-full border-2 border-[#C87D4B] bg-[#12100C]">
                 {currentTrack ? (
                   <img
                     src={currentTrack.thumbnailUrl}
@@ -269,23 +278,23 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
         </div>
 
         {/* Right: Now Playing & Up Next & QR Scan */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="space-y-4 sm:space-y-6 lg:col-span-7 min-w-0">
           {currentTrack ? (
-            <div className="space-y-3">
-              <p className="font-mono-tabular text-xs font-semibold tracking-widest text-[#E6A972]">
+            <div className="space-y-1.5 sm:space-y-3 text-center lg:text-left">
+              <p className="font-mono-tabular text-[11px] sm:text-xs font-semibold tracking-widest text-[#E6A972]">
                 NOW SPINNING · {formatGenreLabel(currentTrack.genre).toUpperCase()}
               </p>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] text-[#FAF6EC] [text-wrap:balance]">
+              <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl 2xl:text-6xl font-bold leading-[1.08] text-[#FAF6EC] [text-wrap:balance] line-clamp-2">
                 {currentTrack.title}
               </h1>
-              <p className="text-xl text-[#B0947E]">
+              <p className="text-sm sm:text-lg lg:text-xl text-[#B0947E] truncate">
                 {currentTrack.artist}
                 {currentTrack.bpm ? (
                   <>
                     <span className="mx-2" aria-hidden="true">
                       ·
                     </span>
-                    <span className="font-mono-tabular text-base text-[#E6A972]">
+                    <span className="font-mono-tabular text-xs sm:text-base text-[#E6A972]">
                       {currentTrack.bpm} BPM
                     </span>
                   </>
@@ -321,24 +330,24 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
           )}
 
           {/* Up Next + Guest QR Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-6 border-t border-[#C87D4B]/18 pt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-6 border-t border-[#C87D4B]/18 pt-3 sm:pt-6">
             <div className="min-w-0 flex-1">
-              <p className="font-mono-tabular text-xs text-[#B0947E]">
+              <p className="font-mono-tabular text-[11px] sm:text-xs text-[#B0947E]">
                 UP NEXT IN ROTATION
               </p>
               {nextTrack ? (
-                <div className="mt-2 flex items-center gap-3">
+                <div className="mt-1.5 sm:mt-2 flex items-center gap-2.5 sm:gap-3">
                   <img
                     src={nextTrack.thumbnailUrl}
                     alt={nextTrack.title}
                     referrerPolicy="no-referrer"
-                    className="h-12 w-16 rounded object-cover border border-[#C87D4B]/25"
+                    className="h-10 w-14 sm:h-12 sm:w-16 rounded object-cover border border-[#C87D4B]/25 shrink-0"
                   />
                   <div className="min-w-0">
-                    <p className="font-display text-lg font-semibold text-[#FAF6EC] truncate">
+                    <p className="font-display text-sm sm:text-lg font-semibold text-[#FAF6EC] truncate">
                       {nextTrack.title}
                     </p>
-                    <p className="text-xs text-[#B0947E] truncate">
+                    <p className="text-[11px] sm:text-xs text-[#B0947E] truncate">
                       {nextTrack.artist}
                       <span className="mx-1.5" aria-hidden="true">
                         ·
@@ -350,7 +359,7 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
                   </div>
                 </div>
               ) : (
-                <p className="mt-1 text-sm text-[#B0947E]">
+                <p className="mt-1 text-xs sm:text-sm text-[#B0947E]">
                   Scan the QR code to add the next anthem
                 </p>
               )}
@@ -361,21 +370,22 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
               onClick={() => setQrZoomOpen(true)}
               aria-label="Enlarge guest QR code"
               title="Click to enlarge QR code"
-              className="liquid-glass-card group flex items-center gap-3 rounded-2xl border border-[#C87D4B]/30 p-3 shrink-0 text-left transition-all hover:border-[#E6A972] hover:bg-white/[0.06] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E6A972]/60"
+              className="liquid-glass-card group flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[#C87D4B]/30 p-2 sm:p-3 shrink-0 text-left transition-all hover:border-[#E6A972] hover:bg-white/[0.06] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E6A972]/60"
             >
-              <div className="rounded-lg bg-[#FAF6EC] p-1.5 transition-transform group-hover:scale-105">
+              <div className="rounded-lg bg-[#FAF6EC] p-1 sm:p-1.5 transition-transform group-hover:scale-105">
                 <QRCodeSVG
                   value={guestUrl}
-                  size={64}
+                  size={56}
                   bgColor="#FAF6EC"
                   fgColor="#050505"
+                  className="h-12 w-12 sm:h-16 sm:w-16"
                 />
               </div>
-              <div className="pr-1">
-                <p className="text-xs font-semibold text-[#FAF6EC]">
+              <div className="pr-0.5 sm:pr-1">
+                <p className="text-[11px] sm:text-xs font-semibold text-[#FAF6EC]">
                   Request &amp; Vote
                 </p>
-                <p className="font-mono-tabular text-sm font-bold text-[#E6A972]">
+                <p className="font-mono-tabular text-xs sm:text-sm font-bold text-[#E6A972]">
                   {roomCode}
                 </p>
                 <p className="mt-0.5 flex items-center gap-1 text-[10px] text-[#B0947E] group-hover:text-[#E6A972] transition-colors">
@@ -395,40 +405,40 @@ export const PartyTVVisualizer: React.FC<PartyTVVisualizerProps> = ({
           aria-modal="true"
           aria-label="Zoomed Guest QR Code"
           onClick={() => setQrZoomOpen(false)}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-6 backdrop-blur-md"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 sm:p-6 backdrop-blur-md"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="liquid-glass-card relative flex w-full max-w-md flex-col items-center rounded-3xl border border-[#E6A972]/50 p-7 text-center shadow-[0_32px_96px_rgba(0,0,0,0.9)]"
+            className="liquid-glass-card relative flex max-h-[92dvh] w-[min(92vw,28rem)] flex-col items-center overflow-y-auto rounded-3xl border border-[#E6A972]/50 p-5 sm:p-7 text-center shadow-[0_32px_96px_rgba(0,0,0,0.9)]"
           >
             <button
               type="button"
               onClick={() => setQrZoomOpen(false)}
               aria-label="Close zoomed QR code"
-              className="liquid-glass-btn absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#C87D4B]/35 text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
+              className="liquid-glass-btn absolute right-3 top-3 sm:right-4 sm:top-4 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#C87D4B]/35 text-[#FAF6EC] hover:border-[#E6A972] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
 
-            <p className="font-mono-tabular text-xs font-semibold tracking-widest text-[#E6A972]">
+            <p className="font-mono-tabular text-[11px] sm:text-xs font-semibold tracking-widest text-[#E6A972]">
               SCAN TO REQUEST &amp; VOTE
             </p>
-            <h2 className="mt-1 font-display text-3xl font-bold text-[#FAF6EC]">
+            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#FAF6EC]">
               ROOM {roomCode}
             </h2>
 
-            <div className="mt-6 rounded-2xl bg-[#FAF6EC] p-5 shadow-xl">
+            <div className="mt-4 sm:mt-6 rounded-2xl bg-[#FAF6EC] p-4 sm:p-5 shadow-xl">
               <QRCodeSVG
                 value={guestUrl}
                 size={360}
                 level="M"
                 bgColor="#FAF6EC"
                 fgColor="#050505"
-                className="h-auto w-[min(70vw,360px)] max-w-full"
+                className="h-auto w-[min(68vw,48dvh,360px)] max-w-full"
               />
             </div>
 
-            <p className="mt-5 max-w-sm break-all font-mono-tabular text-xs text-[#B0947E]">
+            <p className="mt-4 sm:mt-5 max-w-sm break-all font-mono-tabular text-[11px] sm:text-xs text-[#B0947E]">
               {guestUrl}
             </p>
           </div>

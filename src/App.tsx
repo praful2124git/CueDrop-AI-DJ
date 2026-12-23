@@ -603,7 +603,7 @@ export default function App() {
 
   if (isLoading || !room) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-[#FAF6EC]">
+      <div className="flex min-h-dvh items-center justify-center px-4 text-[#FAF6EC] pt-safe pb-safe">
         <div className="liquid-glass-card flex flex-col items-center space-y-3 rounded-2xl border border-[#C87D4B]/32 px-10 py-8 text-center">
           <div className="inline-flex items-center gap-2.5">
             <img
@@ -624,7 +624,7 @@ export default function App() {
   // Dedicated Guest Phone Experience when opened with ?mode=guest
   if (isGuestUrlMode) {
     return (
-      <div className="min-h-screen px-4 py-6 text-[#FAF6EC]">
+      <div className="min-h-dvh px-3 py-4 sm:px-4 sm:py-6 text-[#FAF6EC] pt-safe pb-safe px-safe">
         <header className="mx-auto mb-6 flex max-w-2xl items-center justify-between border-b border-[#C87D4B]/20 pb-4">
           <div className="flex items-center gap-2">
             <img
@@ -679,7 +679,7 @@ export default function App() {
   const showDesktopConsole = viewMode === 'desktop' && activeTab === 'console';
 
   return (
-    <div className="flex min-h-screen flex-col text-[#FAF6EC]">
+    <div className="flex min-h-dvh flex-col text-[#FAF6EC]">
       <TopBar
         activeTab={activeTab}
         isTvOpen={tvOpen}
@@ -701,14 +701,14 @@ export default function App() {
         onSignOut={() => void handleDashboardSignOut()}
       />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 space-y-6">
+      <main className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1680px] flex-1 px-3 py-4 sm:px-6 sm:py-6 space-y-4 sm:space-y-6 px-safe">
         {/* Desktop Console View: Kept mounted in non-zero DOM so YouTube players never pause when switching tabs or Mobile Mode */}
         <div
           aria-hidden={!showDesktopConsole}
           className={
             showDesktopConsole
-              ? 'space-y-6'
-              : 'pointer-events-none fixed bottom-0 right-0 z-0 h-[280px] w-[960px] overflow-hidden opacity-[0.01]'
+              ? 'space-y-4 sm:space-y-6'
+              : 'pointer-events-none fixed bottom-0 right-0 z-0 h-[280px] w-[min(960px,100vw)] overflow-hidden opacity-[0.01]'
           }
         >
           {/* Hero Mixer Stage: Deck A — Analog Mixer Bridge — Deck B */}
@@ -1029,8 +1029,8 @@ export default function App() {
       </main>
 
       {/* Quiet Black & Gold Editorial Liquid Glass Footer */}
-      <footer className="mt-10 border-t border-[#C87D4B]/20 bg-[#070605]/55 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 py-5 text-xs text-[#B0947E]">
+      <footer className="mt-6 sm:mt-10 border-t border-[#C87D4B]/20 bg-[#070605]/55 backdrop-blur-xl pb-safe px-safe">
+        <div className="mx-auto flex max-w-[1440px] 2xl:max-w-[1680px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-6 sm:py-5 text-xs text-[#B0947E]">
           <div className="flex items-center gap-2.5">
             <div className="inline-flex items-center gap-1.5">
               <img

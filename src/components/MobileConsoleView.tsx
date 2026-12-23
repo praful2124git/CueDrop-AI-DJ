@@ -226,7 +226,7 @@ export const MobileConsoleView: React.FC<MobileConsoleViewProps> = ({
   };
 
   return (
-    <div className="mx-auto w-full max-w-md space-y-4 pb-8">
+    <div className="mx-auto w-full max-w-lg sm:max-w-xl space-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
       {/* Compact Dashboard Account Bar (Sign In / My Profile / Log out) */}
       <div className="liquid-glass-subcard flex items-center justify-between gap-2 rounded-2xl border border-[#C87D4B]/28 px-3.5 py-2.5">
         <button

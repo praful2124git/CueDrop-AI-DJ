@@ -417,9 +417,9 @@ export const AddHookModal: React.FC<AddHookModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Add Custom YouTube Hook & Create Crate"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4 backdrop-blur-md"
     >
-      <div className="liquid-glass-card w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#C87D4B]/38 p-6">
+      <div className="liquid-glass-card w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#C87D4B]/38 p-4 sm:p-6">
         <div className="flex items-start justify-between gap-4 border-b border-[#C87D4B]/18 pb-4">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#FAF6EC]">
